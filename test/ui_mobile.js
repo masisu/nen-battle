@@ -17,7 +17,7 @@ const LEVEL = process.argv[2] || '0';
     const o = await page.evaluate(() => { const w = document.documentElement.clientWidth; const bad = []; document.querySelectorAll('body *').forEach(e => { const r = e.getBoundingClientRect(); if (r.width && r.right > w + 1 && !e.closest('.hand,.revrow,.filters')) bad.push((e.id || e.className || e.tagName) + ':' + Math.round(r.right)); }); return { sw: document.documentElement.scrollWidth, w, bad: bad.slice(0, 5) }; });
     if (o.sw > o.w + 1 || o.bad.length) errors.push('overflow at ' + label + ' ' + JSON.stringify(o));
   };
-  await page.goto('file:///workspace/nen-battle/index.html');
+  await page.goto(process.env.NEN_URL || 'file:///workspace/nen-battle/index.html');
   await overflow('title');
   await page.fill('#inName', 'マサ');
   // ---- デッキ編成 ----

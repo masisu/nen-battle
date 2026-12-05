@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#07060d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<title>念能力デザインバトル</title>
+<style>
+:root{
+  --bg:#07060d; --panel:#100e1c; --panel2:#171430; --line:#2a2650; --txt:#e8e6f6; --dim:#8d89b3;
+  --aura:#8a5cff; --aura2:#27e0c9; --red:#ff4d6d; --gold:#ffc857; --green:#5df08a;
+}
+*{box-sizing:border-box}
+html{height:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;font-size:15px;line-height:1.55;overflow-x:hidden;max-width:100%}
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom)}
+body{min-height:100vh;background:
+  radial-gradient(900px 500px at 15% -10%,rgba(138,92,255,.22),transparent 60%),
+  radial-gradient(800px 500px at 100% 0%,rgba(39,224,201,.12),transparent 60%),var(--bg)}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));border-bottom:1px solid var(--line);background:rgba(10,8,22,.8);position:sticky;top:0;z-index:5;backdrop-filter:blur(6px);flex-wrap:wrap}
+header h1{margin:0;font-size:20px;letter-spacing:.12em;background:linear-gradient(90deg,var(--aura),var(--aura2));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 20px rgba(138,92,255,.4)}
+header .sub{color:var(--dim);font-size:12px}
+header .sp{flex:1}
+button{font:inherit;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 16px;min-height:44px;min-width:44px;cursor:pointer;transition:.15s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:hover:not(:disabled){border-color:var(--aura);box-shadow:0 0 14px rgba(138,92,255,.45)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:linear-gradient(135deg,#5a35c8,#2a8f96);border-color:#7d5cff;font-weight:700}
+button.danger{border-color:var(--red);color:var(--red)}
+input[type=text],select{font:inherit;font-size:16px;color:var(--txt);background:#0b0918;border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;max-width:100%;width:auto}
+input[type=text]:focus,select:focus{outline:none;border-color:var(--aura2);box-shadow:0 0 10px rgba(39,224,201,.35)}
+main{max-width:1180px;margin:0 auto;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.hidden{display:none!important}
+.panel{background:linear-gradient(180deg,var(--panel),#0c0a18);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.panel h2{margin:0 0 8px;font-size:16px;color:var(--aura2);letter-spacing:.06em}
+.panel h3{margin:12px 0 6px;font-size:14px;color:#c9b8ff}
+.dim{color:var(--dim)} .small{font-size:12px}
+.center{text-align:center}
+/* title */
+.hero{max-width:640px;margin:30px auto}
+.hero .big{font-size:clamp(24px,8vw,34px);font-weight:900;letter-spacing:.18em;text-align:center;margin:10px 0 4px;
+  background:linear-gradient(90deg,#b49bff,#27e0c9,#b49bff);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:flow 6s linear infinite}
+@keyframes flow{to{background-position:200% center}}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.row>*{flex:0 0 auto}
+.grow{flex:1 1 auto!important}
+.code{font-size:clamp(28px,10vw,44px);letter-spacing:.18em;font-weight:900;color:var(--gold);text-shadow:0 0 18px rgba(255,200,87,.5);font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+.pulse{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+/* game layout */
+.grid{display:grid;grid-template-columns:1fr 360px;gap:14px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.fighters{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fighter{position:relative;border:1px solid var(--line);border-radius:12px;padding:12px;background:linear-gradient(180deg,#14112b,#0b0918);overflow:hidden}
+.fighter.you{box-shadow:inset 0 0 30px rgba(39,224,201,.12)}
+.fighter.opp{box-shadow:inset 0 0 30px rgba(255,77,109,.1)}
+.fighter .nm{font-weight:800;font-size:16px}
+.fighter .tag{font-size:11px;color:var(--dim);margin-left:6px}
+.bar{height:16px;background:#080612;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin:6px 0}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#ff4d6d,#ffc857,#5df08a);background-size:300% 100%;transition:width .5s}
+.aurabar{display:flex;gap:3px}
+.aurabar b{flex:1;height:8px;border-radius:3px;background:#1b1838}
+.aurabar b.on{background:linear-gradient(90deg,var(--aura),var(--aura2));box-shadow:0 0 8px var(--aura)}
+.aurabar b.lost{background:#3a1220}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;min-height:22px}
+.chip{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);background:#120f26;color:#cfc6ff}
+.chip.bad{border-color:var(--red);color:#ff9bb0}.chip.good{border-color:var(--aura2);color:#8ff5e8}.chip.warn{border-color:var(--gold);color:var(--gold)}
+.aura-glow{position:absolute;inset:auto -20% -60% -20%;height:90%;background:radial-gradient(closest-side,rgba(138,92,255,.35),transparent);animation:glow 3.5s ease-in-out infinite;pointer-events:none}
+.fighter.opp .aura-glow{background:radial-gradient(closest-side,rgba(255,77,109,.28),transparent);animation-delay:1.2s}
+@keyframes glow{50%{transform:scale(1.15);opacity:.55}}
+.kv{display:grid;grid-template-columns:90px 1fr;gap:4px 10px;font-size:14px}
+.kv dt{color:var(--dim)} .kv dd{margin:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.card{display:block;position:relative;border:1px solid var(--line);border-radius:10px;padding:12px 10px 12px 36px;min-height:48px;background:#0c0a1a;cursor:pointer;transition:.15s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.card:hover{border-color:var(--aura)}
+.card input{position:absolute;left:10px;top:12px;accent-color:var(--aura2)}
+.card.sel{border-color:var(--aura2);background:#101a2a;box-shadow:0 0 14px rgba(39,224,201,.25)}
+.card b{font-size:14px}.card small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
+.pt{float:right;font-weight:800;font-family:ui-monospace,monospace}.pt.plus{color:var(--green)}.pt.minus{color:var(--red)}
+.budget{font-size:15px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;margin:10px 0;background:#0a0816}
+.budget .ok{color:var(--green)}.budget .ng{color:var(--red)}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--aura2);flex-shrink:0}
+label{touch-action:manipulation}
+input[type=range]{width:100%;height:44px;margin:4px 0;accent-color:var(--aura);touch-action:none}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:#1b1838}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:#1b1838}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:linear-gradient(135deg,var(--aura),var(--aura2));border:2px solid #fff;box-shadow:0 0 10px var(--aura);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--aura),var(--aura2));border:2px solid #fff;box-shadow:0 0 10px var(--aura);cursor:pointer}
+.split{display:flex;justify-content:space-between;font-size:20px;font-weight:800;margin:2px 0}
+.split .a{color:#ff9bb0}.split .d{color:#8ff5e8}
+.note{font-size:12px;color:var(--dim)}
+.warnbox{border:1px solid var(--gold);border-radius:8px;padding:6px 10px;color:var(--gold);font-size:13px;margin:6px 0;background:rgba(255,200,87,.06)}
+.badbox{border:1px solid var(--red);border-radius:8px;padding:6px 10px;color:#ff9bb0;font-size:13px;margin:6px 0;background:rgba(255,77,109,.07)}
+.sect{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+/* log + chat */
+.logbox,.chatbox{height:320px;overflow-y:auto;background:#07050f;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:13px}
+.chatbox{height:200px}
+.le{padding:2px 6px;margin:2px 0;border-left:3px solid transparent;word-break:break-word}
+.le.turn{color:var(--aura2);font-weight:700;border-left-color:var(--aura2);margin-top:10px}
+.le.dmg{color:#ffb2c0}.le.hp{color:var(--gold)}.le.split{color:#c9c3f2}
+.le.guess{color:#ffd88a}.le.seal{color:#ff8fa5;font-weight:700}
+.le.trigger{color:#fff;background:linear-gradient(90deg,rgba(138,92,255,.35),transparent);border-left-color:var(--aura);font-weight:700}
+.le.explain{color:#fff;background:linear-gradient(90deg,rgba(255,200,87,.28),rgba(255,200,87,.05));border-left-color:var(--gold);font-weight:700;padding:6px 8px;font-size:14px}
+.le.boost{color:var(--green)}.le.peek{color:#8ff5e8}.le.vow{color:var(--red);font-weight:700}
+.le.result{color:#fff;font-size:15px;font-weight:800;background:rgba(138,92,255,.25);padding:6px 8px;margin-top:8px}
+.le.reveal{color:#b9b2e6}
+.cm{margin:3px 0;word-break:break-word}.cm .who{font-weight:700;color:var(--aura2)}.cm.me .who{color:var(--gold)}
+.chatrow{display:flex;gap:6px;margin-top:6px;align-items:stretch}.chatrow input{flex:1;min-width:0}.chatrow button{flex:0 0 auto}
+.banner{text-align:center;padding:16px;border-radius:12px;border:1px solid var(--aura);background:linear-gradient(135deg,rgba(138,92,255,.25),rgba(39,224,201,.12));margin-bottom:14px}
+.banner .t{font-size:28px;font-weight:900;letter-spacing:.1em}
+.banner.win .t{color:var(--gold)}.banner.lose .t{color:var(--red)}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:20;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.modal .box{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.modal .box{background:var(--panel);border:1px solid var(--aura);border-radius:14px;max-width:820px;width:100%;padding:18px 22px;box-shadow:0 0 40px rgba(138,92,255,.4)}
+.modal table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}
+.modal td,.modal th{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+.modal th{background:#15112e}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1a1438;border:1px solid var(--aura);padding:10px 18px;border-radius:10px;z-index:30;opacity:0;pointer-events:none;transition:.3s}
+#toast.show{opacity:1}
+.conn{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line)}
+.conn.ok{color:var(--green);border-color:var(--green)}.conn.ng{color:var(--red);border-color:var(--red)}
+
+/* ===== スマホ（360〜430px縦向き） ===== */
+@media (max-width: 700px) {
+  header h1{font-size:16px;letter-spacing:.06em}
+  header .sub{display:none}
+  header button{padding:8px 10px}
+  main{padding:10px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+  .hero{margin:12px auto}
+  .hero .big{letter-spacing:.08em}
+  .row{gap:8px}
+  .row button.primary{flex:1 1 100%}
+  .cards{grid-template-columns:1fr}
+  .fighters{gap:8px;grid-template-columns:1fr}
+  .fighter{padding:8px}
+  .fighter .split{flex-wrap:wrap;gap:2px 8px;font-size:14px!important}
+  .kv{grid-template-columns:auto 1fr;gap:2px 8px;font-size:12px}
+  .logbox{height:200px}
+  .chatbox{height:140px}
+  .split{font-size:18px}
+  .banner .t{font-size:22px}
+  .modal table{font-size:12px;display:block;overflow-x:auto;max-width:100%}
+  #toast{max-width:calc(100% - 24px);left:12px;right:12px;transform:none;bottom:max(16px,env(safe-area-inset-bottom))}
+  /* チャット入力を画面下に固定し、キーボードで隠れにくくする */
+  #colSide{display:flex;flex-direction:column}
+  #colSide .panel:last-child{
+    position:sticky;bottom:0;z-index:4;margin-bottom:0;
+    padding-bottom:max(10px,env(safe-area-inset-bottom));
+    box-shadow:0 -8px 24px rgba(0,0,0,.45);
+    background:linear-gradient(180deg,var(--panel),#0c0a18);
+  }
+}
+@media (max-width: 380px) {
+  header h1{font-size:14px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>念能力デザインバトル</h1><span class="sub">試作版 / 心理戦カードバトル</span>
+  <span class="sp"></span>
+  <span id="connState" class="conn hidden"></span>
+  <button id="btnHelp">ルール</button>
+  <button id="btnLeave" class="hidden">タイトルへ</button>
+</header>
+<main>
+<!-- タイトル -->
+<section id="screenTitle" class="hero">
+  <div class="big">念能力<br>デザインバトル</div>
+  <p class="center dim">自分だけの能力を作り、相手の能力を見破れ。<br>嘘と誓約と読み合いの1対1。</p>
+  <div class="panel">
+    <div class="row"><label for="inName">あなたの名前</label><input id="inName" type="text" maxlength="12" value="" placeholder="例：マサ" class="grow"></div>
+  </div>
+  <div class="panel">
+    <h2>オンライン対戦（友達と）</h2>
+    <div class="row"><button id="btnHost" class="primary">部屋を作る</button><span class="note">部屋コード／招待リンクが発行されます</span></div>
+    <div class="row"><input id="inRoom" type="text" maxlength="8" placeholder="部屋コード" class="grow" style="text-transform:uppercase;letter-spacing:.2em"><button id="btnJoin">参加する</button></div>
+    <div id="titleMsg" class="note"></div>
+  </div>
+  <div class="panel">
+    <h2>コンピュータと対戦</h2>
+    <div class="row"><button id="btnCpu" class="primary">コンピュータと対戦（1人で試す）</button>
+      <label class="note" for="cpuLevel">強さ</label><select id="cpuLevel"><option value="0">ふつう</option><option value="1">つよい</option></select></div>
+    <div class="note">サーバー不要・すぐ遊べます。CPUは毎回違う能力を作り、嘘の説明（ハッタリ）も使い、あなたの配分のクセや発動の様子から看破してきます。</div>
+  </div>
+</section>
+
+<!-- ロビー（ホスト待機） -->
+<section id="screenLobby" class="hero hidden">
+  <div class="panel center">
+    <h2>部屋を作りました</h2>
+    <div class="note">友達にこのコードを伝えてください</div>
+    <div id="lobbyCode" class="code">-----</div>
+    <div class="row" style="justify-content:center"><input id="lobbyLink" type="text" readonly class="grow"><button id="btnCopyLink">リンクをコピー</button><button id="btnCopyCode">コードをコピー</button></div>
+    <div id="lobbyHint" class="note"></div>
+    <p class="pulse dim" id="lobbyWait">友達の参加を待っています…</p>
+    <button id="btnLobbyCancel">やめる</button>
+  </div>
+</section>
+
+<!-- ゲーム -->
+<section id="screenGame" class="hidden">
+  <div class="grid">
+    <div id="colMain">
+      <div id="resultBanner"></div>
+      <div class="fighters" id="fighters"></div>
+      <div id="abilityPanel" class="panel" style="margin-top:14px"></div>
+      <div id="controls" class="panel"></div>
+    </div>
+    <div id="colSide">
+      <div class="panel"><h2>バトルログ</h2><div id="log" class="logbox"></div></div>
+      <div class="panel"><h2>チャット <span id="chatNote" class="note"></span></h2><div id="chat" class="chatbox"></div>
+        <div class="chatrow"><input id="chatIn" type="text" maxlength="200" placeholder="心理戦はここから…"><button id="chatSend">送信</button></div></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<div id="helpModal" class="modal hidden"><div class="box"><div id="helpBody"></div><div class="center"><button id="btnHelpClose">閉じる</button></div></div></div>
+<div id="toast"></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="window.__peerFail=true"></script>
+<script id="engine">
+// ENGINE-START
+(function (root) {
+'use strict';
+
+/* ================= 設定（数値はここで調整） ================= */
+const CFG = {
+  HP: 30,              // 初期HP
+  AURA: 10,            // 毎ターン振り分けるオーラ（初期上限）
+  AURA_MIN: 3,         // オーラ上限の下限（上限ダウン効果でもここまで）
+  BASE_POINTS: 3,      // 能力作成の基本ポイント
+  COOLDOWN: 2,         // 発動後のクールダウン（ターン数）
+  GUESS_PENALTY: 2,    // 看破を外した次ターンのオーラ減少
+  MAX_TURNS: 20,       // このターン数を終えたらHPが多い方の勝ち
+  LOWHP_RATIO: 0.5,    // 「HPが半分以下」の閾値
+  BIGATK: 7,           // 「相手の攻撃が7以上」の閾値
+  VOW_DEF_MAX: 3,      // 誓約「防御は最大3まで」
+  NAME_MAX: 12,        // 能力名の最大文字数
+  // 効果の大きさ（base=通常 / boost=説明が真実のときの強化値）
+  TRIPLE:  { base: 3, boost: 5 },   // 次の攻撃ダメージ倍率
+  CONTROL: { base: 1, boost: 2 },   // 相手の配分を決められるターン数
+  CAP:     { base: 3, boost: 6 },   // 相手のオーラ上限ダウン量
+  NULLDMG: { base: 1, boost: 2 },   // 受けるダメージ0のターン数
+};
+
+/* ================= カード定義 ================= */
+// 発動条件：厳しいほどポイントをもらえる。test(ctx) はターン終了時（ダメージ適用後）に判定。
+const CONDS = [
+  { id: 'turn3',  label: '3ターン目以降',               pts: 0, desc: 'ターン3の終了時から条件成立（ほぼ常に満たす）。',
+    test: c => c.turn >= 3 },
+  { id: 'bigatk', label: '相手の攻撃が7以上',           pts: 1, desc: 'そのターン、相手の攻撃配分が7以上だった。',
+    test: c => c.opp.last.attack >= CFG.BIGATK },
+  { id: 'lowhp',  label: '自分のHPが半分以下',          pts: 1, desc: 'ターン終了時の自分のHPが15以下。',
+    test: c => c.me.hp <= CFG.HP * CFG.LOWHP_RATIO },
+  { id: 'same',   label: '相手が2ターン連続で同じ配分をした', pts: 2, desc: '相手の（攻撃/防御）配分が前のターンと全く同じだった。',
+    test: c => { const h = c.opp.history; return h.length >= 2 && h[h.length - 1] === h[h.length - 2]; } },
+  { id: 'miss',   label: '相手が看破を外した',          pts: 2, desc: 'そのターン、相手の看破が外れた。',
+    test: c => c.opp.missedNow },
+  { id: 'zero',   label: '自分が攻撃0のターンを過ごした', pts: 3, desc: 'そのターン、自分の攻撃配分が0（全振り防御）だった。',
+    test: c => c.me.last.attack === 0 },
+];
+
+// 効果：ポイントを消費する。boostDesc は「能力の説明」が完全に真実だったときの強化内容。
+const EFFECTS = [
+  { id: 'peek',    label: '相手の発動条件を知る',          cost: 2, needVow: false,
+    desc: '発動時、相手の発動条件を知る。', boostDesc: '強化：発動条件に加えて効果まで判明する。' },
+  { id: 'nulldmg', label: '受けるダメージ0（1回）',        cost: 2, needVow: false,
+    desc: '次の1ターン、自分が受けるダメージが0になる。', boostDesc: '強化：次の2ターン有効。' },
+  { id: 'triple',  label: '次の攻撃ダメージ3倍',           cost: 3, needVow: false,
+    desc: '次のターン、自分が与えるダメージが3倍になる。', boostDesc: '強化：5倍になる。' },
+  { id: 'cap',     label: '相手のオーラ上限−3（永続）',    cost: 5, needVow: false,
+    desc: '相手のオーラ上限が永続的に3下がる（下限3）。', boostDesc: '強化：6下がる。' },
+  { id: 'control', label: '相手の次ターンの配分を自分が決める', cost: 3, needVow: false,
+    desc: '次のターン、相手の攻撃/防御の配分を自分が決める。', boostDesc: '強化：次の2ターン決められる。' },
+  { id: 'kill',    label: '即死（誓約必須）',               cost: 9, needVow: true,
+    desc: '発動した瞬間、相手のHPが0になる。誓約が必須。', boostDesc: '強化なし（すでに最大）。' },
+];
+
+// 誓約：大量のポイント。破る＝即敗北。
+const VOWS = [
+  { id: 'kaijo', label: '能力を看破されたら敗北',  pts: 4, desc: '相手に看破（条件と効果の両方）を当てられた瞬間、即敗北する。' },
+  { id: 'def3',  label: '防御に振れるのは最大3まで', pts: 3, desc: '防御配分が4以上になる配分をした瞬間、即敗北する（UIは自動で制限）。' },
+  { id: 'once',  label: '能力発動は1回限り',        pts: 2, desc: '能力はゲーム中1回しか発動できない。' },
+];
+
+const byId = (arr, id) => arr.find(x => x.id === id) || null;
+
+/* ================= ユーティリティ ================= */
+const clampInt = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(v)));
+const isInt = v => typeof v === 'number' && Number.isInteger(v);
+const cleanName = s => String(s == null ? '' : s).replace(/[\r\n\t]/g, ' ').trim().slice(0, CFG.NAME_MAX);
+
+function newPlayer(name) {
+  return {
+    name, hp: CFG.HP, cap: CFG.AURA, pen: 0,
+    ability: null, sealed: false, cd: 0, used: 0,
+    mult: 1, nullT: 0, ctrl: 0,
+    knows: { cond: false, eff: false },
+    claim: null, explained: false,
+    history: [], last: { attack: -1, defense: -1 }, missedNow: false,
+    failed: [], nameRevealed: false, input: null,
+    obs: [],            // 相手の発動を観測した記録（CPUの推理用。ビューには出さない）
+  };
+}
+
+function newGame(names) {
+  const n0 = cleanName(names[0]) || 'プレイヤー1';
+  let n1 = cleanName(names[1]) || 'プレイヤー2';
+  if (n1 === n0) n1 = (n1.slice(0, CFG.NAME_MAX - 3) + '(2)');
+  return { phase: 'build', turn: 1, players: [newPlayer(n0), newPlayer(n1)], log: [], logSeq: 0,
+           result: null, rematch: [false, false] };
+}
+
+function pushLog(st, text, o) {
+  o = o || {};
+  st.log.push({ id: ++st.logSeq, kind: o.kind || 'sys', vis: o.vis == null ? 'all' : o.vis,
+                text, textSelf: o.textSelf, by: o.by, tag: o.tag, turn: st.turn });
+}
+
+const avail = p => Math.max(1, p.cap - p.pen);
+
+/* ================= 能力作成 ================= */
+function evalBuild(a) {
+  const errors = [];
+  const c = a && byId(CONDS, a.cond), e = a && byId(EFFECTS, a.eff), v = a && a.vow ? byId(VOWS, a.vow) : null;
+  if (!c) errors.push('発動条件を選んでください');
+  if (!e) errors.push('効果を選んでください');
+  if (a && a.vow && !v) errors.push('誓約が不正です');
+  const total = CFG.BASE_POINTS + (c ? c.pts : 0) + (v ? v.pts : 0);
+  const cost = e ? e.cost : 0;
+  if (e && e.needVow && !v) errors.push('「' + e.label + '」は誓約が必須です');
+  if (e && total < cost) errors.push('ポイントが足りません（' + total + ' / 必要' + cost + '）');
+  return { ok: errors.length === 0, errors, total, cost, remain: total - cost };
+}
+
+function setBuild(st, i, ab) {
+  if (st.phase !== 'build') return { ok: false, error: '今は能力を作れません' };
+  const p = st.players[i];
+  if (p.ability) return { ok: false, error: 'すでに能力を確定しています' };
+  const ev = evalBuild(ab);
+  if (!ev.ok) return { ok: false, error: ev.errors[0] };
+  p.ability = { name: cleanName(ab.name) || '名もなき能力', cond: ab.cond, eff: ab.eff, vow: ab.vow || null };
+  if (st.players[0].ability && st.players[1].ability) {
+    st.phase = 'battle'; st.turn = 1;
+    pushLog(st, '両者の能力が完成した。念バトル開始！ （HP' + CFG.HP + ' / オーラ' + CFG.AURA + '）', { kind: 'turn', tag: 'start' });
+  }
+  return { ok: true };
+}
+
+/* ================= バトル入力 ================= */
+function explain(st, i, cond, eff) {
+  if (st.phase !== 'battle') return { ok: false, error: '今は説明できません' };
+  const p = st.players[i];
+  if (p.input) return { ok: false, error: '配分確定後は説明できません' };
+  if (p.explained) return { ok: false, error: '能力の説明は1ターンに1回です' };
+  const c = byId(CONDS, cond), e = byId(EFFECTS, eff);
+  if (!c || !e) return { ok: false, error: '説明の内容が不正です' };
+  p.claim = { cond, eff }; p.explained = true;
+  pushLog(st, '【能力説明】' + p.name + '：「発動条件は『' + c.label + '』、効果は『' + e.label + '』だ」', {
+    kind: 'explain', by: i,
+    textSelf: '【能力説明】あなたは相手に説明した：「発動条件は『' + c.label + '』、効果は『' + e.label + '』」（真偽は相手に伝わらない）' });
+  return { ok: true };
+}
+
+function submit(st, i, m) {
+  if (st.phase !== 'battle') return { ok: false, error: '今はバトル中ではありません' };
+  const me = st.players[i], op = st.players[1 - i];
+  if (me.input) return { ok: false, error: 'すでに確定しています' };
+  m = m || {};
+  const controlled = op.ctrl > 0, controlling = me.ctrl > 0;
+  let attack = null, forced = null, guess = null;
+  if (!controlled) {
+    if (!isInt(m.attack) || m.attack < 0 || m.attack > avail(me)) return { ok: false, error: '攻撃配分が不正です' };
+    attack = m.attack;
+  }
+  if (controlling) {
+    if (!isInt(m.forced) || m.forced < 0 || m.forced > avail(op)) return { ok: false, error: '相手の配分が不正です' };
+    forced = m.forced;
+  }
+  if (m.guess) {
+    if (!byId(CONDS, m.guess.cond) || !byId(EFFECTS, m.guess.eff)) return { ok: false, error: '看破の内容が不正です' };
+    if (!op.sealed) guess = { cond: m.guess.cond, eff: m.guess.eff };
+  }
+  me.input = { attack, forced, guess };
+  if (st.players[0].input && st.players[1].input) resolveTurn(st);
+  return { ok: true };
+}
+
+/* ================= ターン解決 ================= */
+function setResult(st, winner, reason) {
+  st.phase = 'over'; st.result = { winner, reason };
+  const P = st.players;
+  pushLog(st, winner === -1 ? '【引き分け】' + reason : '【決着】' + P[winner].name + 'の勝利！ ' + reason, { kind: 'result' });
+  P.forEach(p => {
+    const a = p.ability; if (!a) return;
+    const v = a.vow ? byId(VOWS, a.vow).label : 'なし';
+    pushLog(st, '【能力公開】' + p.name + '「' + a.name + '」 条件＝' + byId(CONDS, a.cond).label + ' / 効果＝' + byId(EFFECTS, a.eff).label + ' / 誓約＝' + v, { kind: 'reveal' });
+  });
+}
+
+function resolveTurn(st) {
+  const P = st.players, t = st.turn;
+  const L = (text, kind, o) => pushLog(st, text, Object.assign({ kind: kind || 'sys' }, o || {}));
+  const N = i => P[i].name;
+  L('━━━━ ターン' + t + ' ━━━━', 'turn');
+
+  const usedCtrl = [P[0].ctrl > 0, P[1].ctrl > 0];
+
+  // 1. 配分の確定（支配されている場合は相手が決めた値）
+  const sp = [0, 1].map(i => {
+    const av = avail(P[i]);
+    const controlled = usedCtrl[1 - i];
+    let a = controlled ? P[1 - i].input.forced : P[i].input.attack;
+    a = clampInt(a, 0, av);
+    let broke = false;
+    if (P[i].ability && P[i].ability.vow === 'def3' && av - a > CFG.VOW_DEF_MAX) {
+      if (controlled) a = av - CFG.VOW_DEF_MAX; else broke = true;
+    }
+    return { attack: a, defense: av - a, avail: av, controlled, broke };
+  });
+  P[0].pen = 0; P[1].pen = 0;
+  [0, 1].forEach(i => L(N(i) + '：攻撃 ' + sp[i].attack + ' / 防御 ' + sp[i].defense + '（オーラ' + sp[i].avail + '）' + (sp[i].controlled ? '　※相手に配分を決められた' : ''), 'split'));
+
+  // 誓約違反
+  if (sp[0].broke || sp[1].broke) {
+    [0, 1].forEach(i => { if (sp[i].broke) L('⚠ ' + N(i) + 'は誓約「' + byId(VOWS, 'def3').label + '」を破った！', 'vow'); });
+    const w = sp[0].broke && sp[1].broke ? -1 : (sp[0].broke ? 1 : 0);
+    return setResult(st, w, '誓約違反。');
+  }
+
+  // 2. 看破（同時判定）
+  const missed = [false, false], seal = [false, false];
+  for (let i = 0; i < 2; i++) {
+    const g = P[i].input.guess, o = P[1 - i];
+    if (!g || o.sealed || !o.ability) continue;
+    const gc = byId(CONDS, g.cond).label, ge = byId(EFFECTS, g.eff).label;
+    if (g.cond === o.ability.cond && g.eff === o.ability.eff) {
+      seal[1 - i] = true;
+      L('🔍【看破・的中】' + N(i) + '：「条件『' + gc + '』×効果『' + ge + '』」 → 見破られた！', 'guess', { by: i, tag: 'guessHit' });
+    } else {
+      missed[i] = true; P[i].pen = CFG.GUESS_PENALTY; P[i].failed.push(g.cond + '|' + g.eff);
+      L('🔍【看破・外れ】' + N(i) + '：「条件『' + gc + '』×効果『' + ge + '』」 → ハズレ。次ターンのオーラ−' + CFG.GUESS_PENALTY, 'guess', { by: i, tag: 'guessMiss' });
+    }
+  }
+  P[0].missedNow = missed[0]; P[1].missedNow = missed[1];
+  const lost = [false, false];
+  for (let i = 0; i < 2; i++) {
+    if (!seal[i]) continue;
+    P[i].sealed = true; P[i].mult = 1; P[i].nullT = 0; P[i].ctrl = 0; P[i].nameRevealed = true;
+    L('🔒 ' + N(i) + 'の能力「' + P[i].ability.name + '」は封印された！（発動待ちの効果も消滅）', 'seal', { by: i, tag: 'sealed' });
+    if (P[i].ability.vow === 'kaijo') {
+      lost[i] = true;
+      L('⚠ ' + N(i) + 'は誓約「' + byId(VOWS, 'kaijo').label + '」を破った！', 'vow');
+    }
+  }
+  if (lost[0] || lost[1]) return setResult(st, lost[0] && lost[1] ? -1 : (lost[0] ? 1 : 0), '誓約違反（看破された）。');
+
+  // 3. ダメージ（同時）
+  const dmg = [0, 0];
+  for (let i = 0; i < 2; i++) {
+    const j = 1 - i;
+    const raw = Math.max(0, sp[i].attack - sp[j].defense);
+    const m = P[i].mult, nul = P[j].nullT > 0;
+    let d = raw * m; if (nul) d = 0;
+    dmg[j] = d;
+    L(N(i) + 'の攻撃' + sp[i].attack + ' − ' + N(j) + 'の防御' + sp[j].defense + ' ＝ ' + raw + (m > 1 ? ' ×' + m : '') +
+      (nul && raw * m > 0 ? '（ダメージ無効！）' : '') + ' → ' + N(j) + 'に ' + d + ' ダメージ', 'dmg');
+  }
+  for (let i = 0; i < 2; i++) {
+    P[i].hp -= dmg[i];
+    P[i].mult = 1;                       // 倍率は次の攻撃ターンで消費
+    if (P[i].nullT > 0) P[i].nullT--;
+  }
+  L('HP：' + N(0) + ' ' + Math.max(0, P[0].hp) + ' ／ ' + N(1) + ' ' + Math.max(0, P[1].hp), 'hp');
+  [0, 1].forEach(i => { if (usedCtrl[i] && P[i].ctrl > 0) P[i].ctrl--; });
+
+  // 履歴更新
+  for (let i = 0; i < 2; i++) {
+    P[i].last = { attack: sp[i].attack, defense: sp[i].defense };
+    P[i].history.push(sp[i].attack + '/' + sp[i].defense);
+    P[i].input = null; P[i].explained = false;
+  }
+
+  if (P[0].hp <= 0 || P[1].hp <= 0) {
+    const w = P[0].hp <= 0 && P[1].hp <= 0 ? -1 : (P[0].hp <= 0 ? 1 : 0);
+    return setResult(st, w, w === -1 ? '相打ち（同時KO）。' : 'HPが0になった。');
+  }
+
+  // 4. 発動判定（ターン終了時）
+  const trig = [];
+  for (let i = 0; i < 2; i++) {
+    const p = P[i];
+    if (!p.ability || p.sealed) continue;
+    if (p.cd > 0) { p.cd--; continue; }
+    if (p.ability.vow === 'once' && p.used >= 1) continue;
+    if (byId(CONDS, p.ability.cond).test({ turn: t, me: p, opp: P[1 - i] })) trig.push(i);
+  }
+  trig.forEach(i => {
+    const p = P[i], o = P[1 - i], a = p.ability, e = byId(EFFECTS, a.eff);
+    const boost = !!(p.claim && p.claim.cond === a.cond && p.claim.eff === a.eff);
+    // 観測者(相手)が公開情報だけから推理できる「その瞬間に成立していた条件」の候補を記録
+    o.obs.push({ turn: t, eff: a.eff, cands: CONDS.filter(c => c.test({ turn: t, me: p, opp: o })).map(c => c.id) });
+    p.cd = CFG.COOLDOWN; p.used++; p.nameRevealed = true;
+    L('⚡【能力発動】' + p.name + 'の「' + a.name + '」！ 効果：' + e.label, 'trigger', {
+      by: i, tag: 'trigger', textSelf: '⚡【能力発動】あなたの「' + a.name + '」が発動！ 効果：' + e.label + '（条件：' + byId(CONDS, a.cond).label + '）' });
+    if (boost) L('✨ 説明どおりの能力だった！効果が強化された。', 'boost', { vis: i });
+    switch (a.eff) {
+      case 'peek':
+        p.knows.cond = true; if (boost) p.knows.eff = true;
+        L('👁 相手の発動条件は『' + byId(CONDS, o.ability.cond).label + '』' + (boost ? '、効果は『' + byId(EFFECTS, o.ability.eff).label + '』' : '') + ' だと判明した。', 'peek', { vis: i });
+        break;
+      case 'nulldmg': p.nullT = boost ? CFG.NULLDMG.boost : CFG.NULLDMG.base; break;
+      case 'triple':  p.mult = boost ? CFG.TRIPLE.boost : CFG.TRIPLE.base; break;
+      case 'cap':
+        o.cap = Math.max(CFG.AURA_MIN, o.cap - (boost ? CFG.CAP.boost : CFG.CAP.base));
+        L(N(1 - i) + 'のオーラ上限が ' + o.cap + ' になった。', 'sys');
+        break;
+      case 'control': p.ctrl = boost ? CFG.CONTROL.boost : CFG.CONTROL.base; break;
+      case 'kill': o.hp = 0; break;
+    }
+  });
+  if (trig.length && (P[0].hp <= 0 || P[1].hp <= 0)) {
+    const w = P[0].hp <= 0 && P[1].hp <= 0 ? -1 : (P[0].hp <= 0 ? 1 : 0);
+    return setResult(st, w, w === -1 ? '相打ち（即死の応酬）。' : '即死の能力が決まった。');
+  }
+
+  // 5. 次ターンへ／ターン上限
+  if (t >= CFG.MAX_TURNS) {
+    const w = P[0].hp === P[1].hp ? -1 : (P[0].hp > P[1].hp ? 0 : 1);
+    return setResult(st, w, 'ターン上限（' + CFG.MAX_TURNS + '）に到達。HPの多い方が勝ち。');
+  }
+  st.turn = t + 1;
+}
+
+/* ================= 再戦 ================= */
+function requestRematch(st, i) {
+  if (st.phase !== 'over') return false;
+  st.rematch[i] = true;
+  if (st.rematch[0] && st.rematch[1]) {
+    const ng = newGame([st.players[0].name, st.players[1].name]);
+    Object.keys(st).forEach(k => delete st[k]);
+    Object.assign(st, ng);
+    pushLog(st, '再戦！ 新しい能力を作ろう。', { kind: 'turn' });
+    return true;
+  }
+  return false;
+}
+
+/* ================= プレイヤー別ビュー（相手の秘密は含めない） ================= */
+function viewFor(st, i) {
+  const me = st.players[i], op = st.players[1 - i];
+  const rel = w => (w === -1 ? 'draw' : (w === i ? 'you' : 'opp'));
+  return {
+    phase: st.phase, turn: st.turn, maxTurns: CFG.MAX_TURNS,
+    result: st.result ? { who: rel(st.result.winner), reason: st.result.reason } : null,
+    you: {
+      name: me.name, hp: me.hp, cap: me.cap, pen: me.pen, avail: avail(me), ability: me.ability,
+      sealed: me.sealed, cd: me.cd, used: me.used, mult: me.mult, nullT: me.nullT, ctrl: me.ctrl,
+      knows: me.knows, claim: me.claim, explained: me.explained, locked: !!me.input, built: !!me.ability,
+      failed: me.failed.slice(),
+    },
+    opp: {
+      name: op.name, hp: op.hp, cap: op.cap, pen: op.pen, avail: avail(op), sealed: op.sealed,
+      locked: !!op.input, built: !!op.ability, claim: op.claim,
+      abilityName: op.nameRevealed && op.ability ? op.ability.name : null,
+      knownCond: me.knows.cond && op.ability ? op.ability.cond : null,
+      knownEff: me.knows.eff && op.ability ? op.ability.eff : null,
+    },
+    youControlled: op.ctrl > 0,       // 相手に自分の配分を決められている
+    youControlling: me.ctrl > 0,      // 自分が相手の配分を決める
+    rematch: { you: st.rematch[i], opp: st.rematch[1 - i] },
+    log: st.log.filter(e => e.vis === 'all' || e.vis === i)
+      .map(e => ({ id: e.id, kind: e.kind, turn: e.turn, text: (e.by === i && e.textSelf) ? e.textSelf : e.text })),
+  };
+}
+
+/* ================= CPU ================= */
+// level: 0=ふつう / 1=つよい
+const CPU_PRE = ['影', '黒', '無', '紅', '虚', '偽', '双', '朧', '幻', '終', '白', '蒼'];
+const CPU_SUF = ['縫い', 'の鎖', '明', '蓮', 'の手', '写し', '月', '夜叉', 'の刃', 'の檻', '心眼', 'の鏡'];
+const CPU_NAMES = ['影縫い', '黒き鎖', '無明', '百鬼', '偽りの鏡', '虚空の手', '紅蓮', '双子の月'];
+const CPU_TAUNTS = {
+  start:     ['……始めようか。', '能力は作った。見破れるかな？', 'お前の念、見せてもらおう。'],
+  cpuHit:    ['見破った。終わりだな。', '読み通りだ。', 'その能力、もう使えんぞ。'],
+  cpuMiss:   ['……外したか。', 'ちっ、まだ読み切れんな。', '今のは軽い挨拶だ。'],
+  cpuSealed: ['なっ……見破られた、だと！？', 'やるな。だが勝負はこれからだ。', '……念を封じられたか。'],
+  humanMiss: ['ハズレだ。焦っているな？', '的外れもいいところだ。', 'そんな推理で俺の能力に届くと？'],
+  cpuTrig:   ['能力、発動だ。', '条件は満たされた。さて、なんだと思う？', '今の発動、考えてみるといい。'],
+  humanTrig: ['今のが能力か……覚えておこう。', 'ほう、条件を探らせてもらうぞ。', '手の内が一つ見えたな。'],
+  win:       ['俺の勝ちだ。', '念の深さが違ったな。'],
+  lose:      ['……見事だ。', '次は負けん。もう一度やるぞ。'],
+  idle:      ['……ふん。', '嘘をつくのは得意か？', '本当のことを言うとは限らんがな。', 'そろそろ決めようか。', '俺の能力、当ててみろ。', '念は誓約が命だ。'],
+};
+const CPU_LINES = CPU_TAUNTS.idle;
+const ri = (rng, n) => Math.floor(rng() * n);
+const pick = (rng, arr) => arr[ri(rng, arr.length)];
+const cpuName = rng => pick(rng, CPU_PRE) + pick(rng, CPU_SUF);
+
+// opt: { level, avoid:{cond,eff} } avoid＝前回のCPUビルド（毎回違う能力にするため）
+function cpuBuild(rng, opt) {
+  rng = rng || Math.random; opt = opt || {};
+  const lv = opt.level || 0, av = opt.avoid;
+  const effW = lv ? { peek: 0.7, nulldmg: 0.9, triple: 1.2, cap: 1.2, control: 1.1, kill: 1 } : {};
+  for (let k = 0; k < 1500; k++) {
+    const ab = { name: cpuName(rng), cond: pick(rng, CONDS).id, eff: pick(rng, EFFECTS).id,
+                 vow: rng() < (lv ? 0.55 : 0.5) ? pick(rng, VOWS).id : null };
+    if (ab.eff === 'kill' && rng() < (lv ? 0.5 : 0.6)) continue;   // 即死は出にくくする
+    if (effW[ab.eff] && rng() > effW[ab.eff] / 1.2) continue;
+    if (lv && ab.vow === 'kaijo' && rng() < 0.6) continue;          // つよいCPUは看破即死の誓約を避けがち
+    if (av && ab.eff === av.eff && ab.cond === av.cond) continue;   // 前回と同じ組み合わせは出さない
+    if (av && ab.eff === av.eff && rng() < 0.7) continue;           // 同じ効果もなるべく避ける
+    if (evalBuild(ab).ok) return ab;
+  }
+  return { name: '名もなき能力', cond: 'turn3', eff: 'triple', vow: null };
+}
+
+// 観測した発動（効果は公開、条件は成立していた候補から推理）
+function cpuInfer(me) {
+  if (!me.obs.length) return null;
+  let set = null;
+  me.obs.forEach(o => { set = set ? set.filter(c => o.cands.includes(c)) : o.cands.slice(); });
+  if (!set || !set.length) set = Array.from(new Set(me.obs.flatMap(o => o.cands)));
+  return { conds: set, eff: me.obs[me.obs.length - 1].eff };
+}
+const condWeight = id => 1 + 1.5 * byId(CONDS, id).pts;     // 厳しい条件ほど「原因」の可能性が高い
+
+function cpuGuess(st, i, rng, lv) {
+  const me = st.players[i], op = st.players[1 - i];
+  if (op.sealed) return null;
+  const failed = new Set(me.failed);
+  const ok = (c, e) => !failed.has(c + '|' + e);
+  // 1) 判明している情報（相手の能力を知る効果）
+  if (me.knows.cond && me.knows.eff && op.ability && rng() < 0.95) return { cond: op.ability.cond, eff: op.ability.eff };
+  // 2) 観測した発動から推理
+  const inf = cpuInfer(me);
+  if (inf) {
+    let conds = me.knows.cond && op.ability ? [op.ability.cond] : inf.conds;
+    conds = conds.filter(c => ok(c, inf.eff));
+    if (conds.length) {
+      const p = lv ? 0.9 : (conds.length <= 3 ? 0.7 : 0.35);
+      if (rng() < p) {
+        let c;
+        if (lv) { const mx = Math.max(...conds.map(condWeight)); c = pick(rng, conds.filter(x => condWeight(x) === mx)); }
+        else { const tot = conds.reduce((s2, x) => s2 + condWeight(x), 0); let r = rng() * tot; c = conds[0]; for (const x of conds) { r -= condWeight(x); if (r <= 0) { c = x; break; } } }
+        return { cond: c, eff: inf.eff };
+      }
+      return null;
+    }
+  }
+  // 3) 相手の自称を（嘘かもしれないが）試す。観測と矛盾するなら無視
+  if (op.claim && ok(op.claim.cond, op.claim.eff) && (!inf || (inf.eff === op.claim.eff && inf.conds.includes(op.claim.cond))) && rng() < (lv ? 0.45 : 0.35))
+    return { cond: op.claim.cond, eff: op.claim.eff };
+  // 4) あてずっぽう（たまに）
+  if (rng() < (lv ? 0.12 : 0.08)) {
+    for (let k = 0; k < 40; k++) {
+      const c = me.knows.cond && op.ability ? op.ability.cond : pick(rng, CONDS).id, e = pick(rng, EFFECTS).id;
+      if (ok(c, e)) return { cond: c, eff: e };
+    }
+  }
+  return null;
+}
+
+function cpuSplit(st, i, rng, lv) {
+  const me = st.players[i], op = st.players[1 - i];
+  const av = avail(me), t = st.turn;
+  let a;
+  const recentObs = k => me.obs.some(o => o.turn === t - 1 && o.eff === k);
+  const ab = me.ability;
+  const hist = op.history.map(x => +x.split('/')[0]);
+  const rec = hist.slice(-3);
+  if (me.mult > 1 || me.nullT > 0) a = av - ri(rng, 2);                        // 攻め時：全力で殴る
+  else if (recentObs('nulldmg') && rng() < 0.8) a = ri(rng, 2);                  // 相手はダメージ0 → 防御に回る
+  else if (recentObs('triple') && rng() < (lv ? 0.9 : 0.6)) a = ri(rng, 3);      // 相手の次の攻撃は3倍 → 固める
+  else if (ab && ab.cond === 'zero' && me.cd === 0 && !me.sealed && rng() < 0.3) a = 0;   // 自分の条件を狙う
+  else if (rng() < (lv ? 0.75 : 0.45)) {
+    // 相手の直近の配分から攻撃量を予測し、その分だけ防御する
+    let pred = rec.length ? rec.reduce((x, y) => x + y, 0) / rec.length : av / 2;
+    if (rec.length >= 2 && rec[rec.length - 1] === rec[rec.length - 2]) pred = rec[rec.length - 1];   // 繰り返し癖
+    const noise = (rng() + rng() - 1) * (lv ? 1.5 : 3);
+    let d = Math.round(pred + noise);
+    if (me.hp > op.hp + 5) d -= 1; else if (me.hp < op.hp - 5) d += 1;       // 優勢なら攻め、劣勢なら守る
+    d = clampInt(d, 0, av);
+    a = av - d;
+  } else if (rng() < 0.5) a = ri(rng, av + 1);
+  else a = clampInt(Math.round(av / 2 + (rng() + rng() + rng() - 1.5) * 3), 0, av);
+  a = clampInt(a, 0, av);
+  if (ab && ab.vow === 'def3') a = Math.max(a, av - CFG.VOW_DEF_MAX);
+  return a;
+}
+
+function cpuBluff(me, rng, avoidClaim) {
+  const ab = me.ability;
+  for (let k = 0; k < 40; k++) {
+    const r = rng();
+    const c = r < 0.5 ? pick(rng, CONDS).id : (r < 0.75 ? ab.cond : pick(rng, CONDS).id);
+    const e = r < 0.5 ? ab.eff : (r < 0.75 ? pick(rng, EFFECTS).id : pick(rng, EFFECTS).id);
+    if (c === ab.cond && e === ab.eff) continue;
+    if (avoidClaim && avoidClaim.cond === c && avoidClaim.eff === e) continue;
+    return { cond: c, eff: e };
+  }
+  return { cond: pick(rng, CONDS).id, eff: pick(rng, EFFECTS).id };
+}
+
+function cpuAct(st, i, rng, level) {
+  rng = rng || Math.random; const lv = level || 0;
+  const me = st.players[i], op = st.players[1 - i];
+  const out = { explain: null, submit: {} };
+  // 能力説明：本当のことも嘘も言う。引っ込めた真実を発動前に送って強化を狙うことも
+  if (me.ability && !me.explained) {
+    const claim = me.claim, truthful = claim && claim.cond === me.ability.cond && claim.eff === me.ability.eff;
+    const ready = me.cd === 0 && !me.sealed;
+    let p, wantTrue;
+    if (!claim) { p = st.turn <= 3 ? 0.6 : 0.15; wantTrue = rng() < 0.45; }
+    else if (!truthful) { p = ready ? (lv ? 0.35 : 0.25) : 0.12; wantTrue = rng() < (ready ? 0.6 : 0.4); }
+    else { p = 0.1; wantTrue = false; }   // 本当の説明をあえて嘘にすり替えて撹乱
+    if (rng() < p) out.explain = wantTrue ? { cond: me.ability.cond, eff: me.ability.eff } : cpuBluff(me, rng, claim);
+  }
+  out.submit.attack = op.ctrl > 0 ? null : cpuSplit(st, i, rng, lv);
+  if (me.ctrl > 0) out.submit.forced = clampInt(avail(op) - ri(rng, 4), 0, avail(op));   // 相手の防御を薄くして殴り合う
+  const g = cpuGuess(st, i, rng, lv);
+  if (g) out.submit.guess = g;
+  return out;
+}
+
+const api = { CFG, CONDS, EFFECTS, VOWS, byId, evalBuild, newGame, setBuild, explain, submit, resolveTurn,
+              viewFor, requestRematch, cpuBuild, cpuAct, CPU_LINES, CPU_TAUNTS, CPU_NAMES, cpuName, avail };
+if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NenEngine = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+// ENGINE-END
+</script>
+<script id="app">
+(function () {
+'use strict';
+const E = window.NenEngine;
+const { CFG, CONDS, EFFECTS, VOWS, byId } = E;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const PREFIX = 'nenbattle-hxh-';
+const App = { mode: null, me: 0, game: null, view: null, peer: null, conn: null, code: null,
+              cpuTimer: null, cpuLevel: 0, lastCpuBuild: null, tauntSeen: 0, tauntAt: 0, chat: [], ui: {}, ctlKey: '', logSig: '', myName: 'プレイヤー' };
+window.NenApp = App;
+
+/* ---------- 共通UI ---------- */
+function showScreen(n) {
+  ['Title', 'Lobby', 'Game'].forEach(s => $('screen' + s).classList.toggle('hidden', s !== n));
+  $('btnLeave').classList.toggle('hidden', n === 'Title');
+}
+let toastTimer = null;
+function toast(t) {
+  const el = $('toast'); el.textContent = t; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+function setConn(text, ok) {
+  const el = $('connState');
+  if (!text) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden'); el.textContent = text;
+  el.classList.toggle('ok', !!ok); el.classList.toggle('ng', !ok);
+}
+function titleMsg(t, bad) { const el = $('titleMsg'); el.textContent = t || ''; el.style.color = bad ? 'var(--red)' : ''; }
+function getName() {
+  const n = $('inName').value.trim().slice(0, CFG.NAME_MAX) || 'プレイヤー';
+  try { localStorage.setItem('nen_name', n); } catch (e) {}
+  return n;
+}
+function pageUrl(params) {
+  const u = new URL(location.href);
+  u.search = '';
+  u.hash = '';
+  if (params) Object.keys(params).forEach(k => { if (params[k] != null) u.searchParams.set(k, params[k]); });
+  return u.toString();
+}
+function goHome() { location.href = pageUrl(); }
+function copyText(t) {
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => toast('コピーしました'), () => toast('コピーできませんでした'));
+  else { const i = document.createElement('input'); i.value = t; document.body.appendChild(i); i.select(); try { document.execCommand('copy'); toast('コピーしました'); } catch (e) {} i.remove(); }
+}
+
+/* ---------- ヘルプ ---------- */
+function buildHelp() {
+  const rows = (arr, f) => arr.map(f).join('');
+  $('helpBody').innerHTML = `
+  <h2 style="color:var(--aura2)">ルール</h2>
+  <p><b>目的：</b>相手のHPを0にする、または相手に誓約を破らせて勝つ。同時KOは引き分け。${CFG.MAX_TURNS}ターン終了時はHPが多い方が勝ち。</p>
+  <h3>① 能力作成フェーズ（同時・非公開）</h3>
+  <p>「発動条件1つ＋効果1つ＋誓約（任意）」で能力を作ります。<b>条件と誓約はポイントをくれ、効果はポイントを消費</b>します。
+  基本ポイントは${CFG.BASE_POINTS}。<b>（基本＋条件＋誓約）≧ 効果のコスト</b>になる組み合わせだけ作れます。能力名も付けましょう。</p>
+  <table><tr><th>発動条件</th><th>ポイント</th><th>内容</th></tr>${rows(CONDS, c => `<tr><td>${esc(c.label)}</td><td>+${c.pts}</td><td>${esc(c.desc)}</td></tr>`)}</table>
+  <table><tr><th>効果</th><th>コスト</th><th>内容 / 強化</th></tr>${rows(EFFECTS, e => `<tr><td>${esc(e.label)}</td><td>${e.cost}</td><td>${esc(e.desc)}<br><span class="dim">${esc(e.boostDesc)}</span></td></tr>`)}</table>
+  <table><tr><th>誓約</th><th>ポイント</th><th>内容</th></tr>${rows(VOWS, v => `<tr><td>${esc(v.label)}</td><td>+${v.pts}</td><td>${esc(v.desc)}</td></tr>`)}</table>
+  <h3>② バトルフェーズ（HP${CFG.HP}）</h3>
+  <ol>
+   <li>毎ターン、<b>オーラ${CFG.AURA}を攻撃/防御に振り分け</b>て確定（同時公開）。ダメージ＝ max(0, 自分の攻撃 − 相手の防御)。両者に同時に適用。</li>
+   <li><b>看破（任意・1ターン1回）</b>：配分と一緒に、相手の「発動条件」と「効果」を1つずつ選んで宣言できます。<b>両方当たれば相手の能力は封印</b>（発動待ちの効果も消える。誓約「看破されたら敗北」なら即敗北）。<b>外れると次ターンのオーラ−${CFG.GUESS_PENALTY}</b>。</li>
+   <li><b>能力の説明（任意・1ターン1回・配分確定前）</b>：自分の能力の「条件＋効果」を相手に伝えられます。嘘でもOK。<b>内容が完全に本当なら、その能力の効果が強化</b>されます（相手には真偽がわかりません）。ただし本当のことを言えば、相手に看破されやすくなります。最後に送った説明が有効です。</li>
+   <li><b>解決順：</b>配分公開 → 看破判定 → ダメージ → HP0判定 → 発動条件の判定（ターン終了時）→ 能力発動。</li>
+   <li><b>発動：</b>条件を満たすと自動で発動。発動後は${CFG.COOLDOWN}ターンのクールダウン（誓約「1回限り」なら以後発動しません）。相手には<b>能力名と効果だけ</b>が見え、条件は見えません。効果は基本的に<b>次のターンから</b>効きます。</li>
+   <li><b>支配（配分を決める効果）：</b>支配されたターンは自分の配分を選べません。誓約「防御最大3」は支配されても守られます。</li>
+  </ol>
+  <h3>③ ヒント</h3>
+  <p>相手の動き・説明・発動した効果から条件を推理しましょう。チャットでの駆け引きも戦術のうちです。看破の外れ履歴はコントロール欄に表示されます。</p>`;
+}
+
+/* ---------- ホスト側ゲーム制御 ---------- */
+function startGame(names) {
+  App.game = E.newGame(names);
+  App.chat = [];
+  pushViews();
+}
+function pushViews() {
+  const g = App.game; if (!g) return;
+  onView(E.viewFor(g, 0));
+  if (App.mode === 'host' && App.conn && App.conn.open) {
+    try { App.conn.send({ t: 'view', view: E.viewFor(g, 1) }); } catch (e) {}
+  }
+  scanTaunts();
+  scheduleCpu();
+}
+function sendErr(i, text) {
+  if (i === 0) toast(text);
+  else if (App.conn && App.conn.open) App.conn.send({ t: 'err', text });
+}
+function addChat(entry) {
+  App.chat.push(entry); renderChat();
+  if (App.mode === 'host' && App.conn && App.conn.open) try { App.conn.send({ t: 'chat', entry }); } catch (e) {}
+}
+function hostHandle(i, m) {
+  const g = App.game; if (!g || !m || typeof m !== 'object') return;
+  let r = { ok: true };
+  switch (m.t) {
+    case 'build': r = E.setBuild(g, i, m.ability); break;
+    case 'explain': r = E.explain(g, i, m.cond, m.eff); break;
+    case 'submit': r = E.submit(g, i, m); break;
+    case 'rematch':
+      E.requestRematch(g, i);
+      if (App.mode === 'cpu' && g.phase === 'over') E.requestRematch(g, 1);
+      if (g.phase === 'build') { App.ui = {}; App.tauntSeen = 0; }
+      break;
+    case 'chat': {
+      const text = String(m.text == null ? '' : m.text).slice(0, 200).trim();
+      if (text) {
+        addChat({ from: i, name: g.players[i].name, text });
+        if (App.mode === 'cpu' && i === 0 && Math.random() < 0.7)
+          setTimeout(() => cpuSay('idle', true), 900 + Math.random() * 900);
+      }
+      return;
+    }
+    default: return;
+  }
+  if (!r.ok) sendErr(i, r.error);
+  pushViews();
+}
+function cpuSay(cat, force) {
+  if (App.mode !== 'cpu' || !App.game) return;
+  const now = Date.now();
+  if (!force && now - App.tauntAt < 2500) return;
+  App.tauntAt = now;
+  const arr = E.CPU_TAUNTS[cat] || E.CPU_TAUNTS.idle;
+  addChat({ from: 1, name: App.game.players[1].name, text: arr[Math.floor(Math.random() * arr.length)] });
+}
+// ログの出来事に応じてCPUが一言しゃべる
+function scanTaunts() {
+  const g = App.game; if (App.mode !== 'cpu' || !g) return;
+  let cat = null, sure = false;
+  g.log.forEach(e => {
+    if (e.id <= App.tauntSeen) return;
+    if (e.tag === 'start') { cat = 'start'; sure = true; }
+    else if (e.tag === 'guessHit') { cat = e.by === 1 ? 'cpuHit' : 'cpuSealed'; sure = true; }
+    else if (e.tag === 'guessMiss') { cat = e.by === 1 ? 'cpuMiss' : 'humanMiss'; sure = false; }
+    else if (e.tag === 'trigger') { cat = e.by === 1 ? 'cpuTrig' : 'humanTrig'; sure = false; }
+    else if (e.tag === 'result') { cat = g.result && g.result.winner === 1 ? 'win' : (g.result && g.result.winner === 0 ? 'lose' : 'idle'); sure = true; }
+  });
+  App.tauntSeen = g.logSeq;
+  if (cat && (sure || Math.random() < 0.5)) setTimeout(() => cpuSay(cat, sure), 600);
+}
+function scheduleCpu() {
+  if (App.mode !== 'cpu' || !App.game || App.cpuTimer) return;
+  const g = App.game, cp = g.players[1];
+  if (g.phase === 'build' && !cp.ability) {
+    App.cpuTimer = setTimeout(() => { App.cpuTimer = null; const ab = E.cpuBuild(Math.random, { level: App.cpuLevel, avoid: App.lastCpuBuild }); App.lastCpuBuild = ab; hostHandle(1, { t: 'build', ability: ab }); }, 700);
+  } else if (g.phase === 'battle' && !cp.input) {
+    App.cpuTimer = setTimeout(() => {
+      App.cpuTimer = null;
+      const gg = App.game; if (!gg || gg.phase !== 'battle' || gg.players[1].input) return;
+      const act = E.cpuAct(gg, 1, Math.random, App.cpuLevel);
+      if (Math.random() < 0.12) cpuSay('idle');
+      if (act.explain) hostHandle(1, { t: 'explain', cond: act.explain.cond, eff: act.explain.eff });
+      hostHandle(1, Object.assign({ t: 'submit' }, act.submit));
+    }, 1000 + Math.random() * 1400);
+  }
+}
+// ビューを受け取る（ホスト自身／ゲスト共通）
+function onView(v) { App.view = v; showScreen('Game'); render(); }
+
+/* ---------- 送信（クライアント → ホスト） ---------- */
+function send(m) {
+  if (App.mode === 'guest') { if (App.conn && App.conn.open) App.conn.send(m); else toast('接続が切れています'); }
+  else hostHandle(0, m);
+}
+
+/* ---------- オンライン ---------- */
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const genCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
+function needPeer() {
+  if (window.__peerFail || typeof Peer === 'undefined') { titleMsg('PeerJSを読み込めませんでした（ネット接続を確認してください）。CPU対戦は遊べます。', true); return false; }
+  return true;
+}
+function hostRoom() {
+  if (!needPeer()) return;
+  App.myName = getName(); titleMsg('部屋を作成中…');
+  const attempt = n => {
+    const code = genCode(); const peer = new Peer(PREFIX + code);
+    let opened = false;
+    peer.on('open', () => {
+      opened = true; App.peer = peer; App.code = code; App.mode = 'host'; App.me = 0;
+      const link = pageUrl({ room: code });
+      $('lobbyCode').textContent = code; $('lobbyLink').value = link;
+      $('lobbyHint').textContent = location.protocol === 'file:'
+        ? '※ローカルファイルを開いています。リンクは同じPC内でしか使えません。友達には「部屋コード」を伝え、友達も同じHTMLファイルを開いてコードを入力してください。'
+        : 'このリンクを送るだけで友達が参加できます（コードを入力しても参加可）。';
+      showScreen('Lobby'); setConn('相手未接続', false);
+    });
+    peer.on('connection', onGuestConn);
+    peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+    peer.on('error', err => {
+      if (!opened && err.type === 'unavailable-id' && n < 6) { try { peer.destroy(); } catch (e) {} return attempt(n + 1); }
+      if (!opened) titleMsg('部屋を作れませんでした：' + (err.type || err.message), true);
+      else toast('通信エラー：' + (err.type || err.message));
+    });
+  };
+  attempt(0);
+}
+function onGuestConn(conn) {
+  conn.on('data', d => hostRecv(conn, d));
+  conn.on('close', () => {
+    if (App.conn === conn) { App.conn = null; setConn('相手が切断中', false); toast('相手との接続が切れました（再接続を待てます）'); }
+  });
+  conn.on('error', () => {});
+}
+function hostRecv(conn, d) {
+  if (!d || typeof d !== 'object') return;
+  if (d.t === 'hello') {
+    if (App.conn && App.conn.open && App.conn !== conn) { try { conn.send({ t: 'full' }); } catch (e) {} setTimeout(() => conn.close(), 400); return; }
+    App.conn = conn;
+    const gname = String(d.name == null ? '' : d.name).trim().slice(0, CFG.NAME_MAX) || 'ゲスト';
+    conn.send({ t: 'welcome', chat: App.chat });
+    if (!App.game) startGame([App.myName, gname]); else pushViews();
+    setConn('接続中：' + App.game.players[1].name, true);
+    return;
+  }
+  if (conn !== App.conn) return;
+  hostHandle(1, d);
+}
+function joinRoom() {
+  if (!needPeer()) return;
+  const code = $('inRoom').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length < 4) { titleMsg('部屋コードを入力してください', true); return; }
+  App.myName = getName(); titleMsg('接続中…');
+  const peer = new Peer(); App.peer = peer; App.mode = 'guest'; App.me = 1;
+  let done = false;
+  const fail = t => { if (done) return; done = true; titleMsg(t, true); try { peer.destroy(); } catch (e) {} App.mode = null; };
+  const to = setTimeout(() => fail('部屋に接続できませんでした（コードが違うか、ホストが退室しています）'), 15000);
+  peer.on('error', err => {
+    if (err.type === 'peer-unavailable') { clearTimeout(to); fail('その部屋コードは見つかりません'); }
+    else if (!done) { clearTimeout(to); fail('接続エラー：' + (err.type || err.message)); }
+    else toast('通信エラー：' + (err.type || err.message));
+  });
+  peer.on('open', () => {
+    const conn = peer.connect(PREFIX + code, { reliable: true }); App.conn = conn;
+    conn.on('open', () => { conn.send({ t: 'hello', name: App.myName }); });
+    conn.on('data', d => {
+      if (!d || typeof d !== 'object') return;
+      if (d.t === 'welcome') { done = true; clearTimeout(to); App.chat = Array.isArray(d.chat) ? d.chat : []; setConn('ホストに接続中', true); renderChat(); }
+      else if (d.t === 'view') onView(d.view);
+      else if (d.t === 'chat') { App.chat.push(d.entry); renderChat(); }
+      else if (d.t === 'err') toast(d.text);
+      else if (d.t === 'full') fail('その部屋はすでに満員です');
+    });
+    conn.on('close', () => { if (!done) return fail('接続が閉じられました'); setConn('接続が切れました', false); toast('ホストとの接続が切れました'); });
+    conn.on('error', () => {});
+  });
+}
+
+/* ---------- レンダリング ---------- */
+function render() {
+  const v = App.view; if (!v) return;
+  const online = App.mode !== 'cpu';
+  $('chatNote').textContent = online ? '' : '（CPUがたまに返事します）';
+  // バナー
+  const rb = $('resultBanner');
+  if (v.result) {
+    const cls = v.result.who === 'you' ? 'win' : (v.result.who === 'opp' ? 'lose' : '');
+    const t = v.result.who === 'you' ? '勝利！' : (v.result.who === 'opp' ? '敗北…' : '引き分け');
+    rb.innerHTML = `<div class="banner ${cls}"><div class="t">${t}</div><div>${esc(v.result.reason)}</div></div>`;
+  } else rb.innerHTML = '';
+  $('fighters').innerHTML = fighterHTML(v.you, true, v) + fighterHTML(v.opp, false, v);
+  renderAbility(v);
+  // ターンが変わったら入力状態をリセット
+  const sig = v.phase === 'build' ? 'build' : 'T' + v.turn;
+  if (App.ui.sig !== sig) { const b = App.ui.build; App.ui = { sig, build: sig === 'build' ? b : undefined }; }
+  const key = [v.phase, v.turn, v.you.locked, v.youControlled, v.youControlling, v.you.explained, v.you.built, v.opp.sealed, v.you.avail,
+               v.rematch.you, v.rematch.opp, v.you.knows.cond, v.you.knows.eff, v.you.failed.length, v.result ? 1 : 0].join('|');
+  if (key !== App.ctlKey) { App.ctlKey = key; renderControls(v); }
+  // ログ
+  const last = v.log.length ? v.log[v.log.length - 1].id : 0;
+  const lsig = v.log.length + ':' + last;
+  if (lsig !== App.logSig) {
+    App.logSig = lsig; const box = $('log');
+    box.innerHTML = v.log.map(e => `<div class="le ${esc(e.kind)}">${esc(e.text)}</div>`).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+}
+function fighterHTML(f, isYou, v) {
+  const pct = Math.max(0, f.hp) / CFG.HP * 100;
+  const cells = [];
+  for (let i = 0; i < CFG.AURA; i++) {
+    const eff = f.cap - f.pen;
+    cells.push(i < eff ? '<b class="on"></b>' : (i < f.cap ? '<b class="lost" title="看破失敗のペナルティ"></b>' : '<b style="opacity:.25" title="上限ダウンで失われた"></b>'));
+  }
+  const chips = [];
+  if (f.sealed) chips.push('<span class="chip bad">能力封印</span>');
+  if (f.pen > 0) chips.push(`<span class="chip warn">オーラ−${f.pen}（看破失敗）</span>`);
+  let body = '';
+  if (isYou) {
+    if (f.cd > 0) chips.push(`<span class="chip">クールダウン ${f.cd}</span>`);
+    if (f.ability && f.ability.vow === 'once' && f.used >= 1) chips.push('<span class="chip">使用済み</span>');
+    if (f.mult > 1) chips.push(`<span class="chip good">次の攻撃 ×${f.mult}</span>`);
+    if (f.nullT > 0) chips.push(`<span class="chip good">被ダメージ0（残${f.nullT}）</span>`);
+    if (f.ctrl > 0) chips.push(`<span class="chip good">相手の配分を決める（残${f.ctrl}）</span>`);
+    if (v.youControlled) chips.push('<span class="chip bad">配分を支配されている</span>');
+    if (v.phase === 'battle') chips.push(`<span class="chip">${f.locked ? '確定済み' : '入力中'}</span>`);
+  } else {
+    if (v.youControlling) chips.push('<span class="chip good">あなたが支配中</span>');
+    if (v.phase === 'battle') chips.push(`<span class="chip ${f.locked ? 'warn' : ''}">${f.locked ? '確定済み' : '考え中…'}</span>`);
+    const cond = f.knownCond ? byId(CONDS, f.knownCond).label : null, eff = f.knownEff ? byId(EFFECTS, f.knownEff).label : null;
+    body = `<dl class="kv" style="margin-top:8px">
+      <dt>能力名</dt><dd>${f.abilityName ? '『' + esc(f.abilityName) + '』' : '<span class="dim">？（発動で判明）</span>'}</dd>
+      <dt>発動条件</dt><dd>${cond ? '<b style="color:var(--aura2)">' + esc(cond) + '</b>（判明）' : '<span class="dim">？</span>'}</dd>
+      <dt>効果</dt><dd>${eff ? '<b style="color:var(--aura2)">' + esc(eff) + '</b>（判明）' : '<span class="dim">？</span>'}</dd>
+      <dt>相手の自称</dt><dd>${f.claim ? '条件『' + esc(byId(CONDS, f.claim.cond).label) + '』／効果『' + esc(byId(EFFECTS, f.claim.eff).label) + '』<span class="dim small">（嘘かも）</span>' : '<span class="dim">なし</span>'}</dd></dl>`;
+  }
+  return `<div class="fighter ${isYou ? 'you' : 'opp'}"><div class="aura-glow"></div>
+    <div class="nm">${esc(f.name)}<span class="tag">${isYou ? 'あなた' : '相手'}</span></div>
+    <div class="bar"><i style="width:${pct}%;background-size:${Math.max(100, 300 - pct * 2)}% 100%;background-position:${100 - pct}% 0"></i></div>
+    <div class="split" style="font-size:16px"><span>HP ${Math.max(0, f.hp)} / ${CFG.HP}</span><span class="dim small">オーラ ${Math.max(1, f.cap - f.pen)}（上限${f.cap}）</span></div>
+    <div class="aurabar">${cells.join('')}</div><div class="chips">${chips.join('')}</div>${body}</div>`;
+}
+function renderAbility(v) {
+  const el = $('abilityPanel'), a = v.you.ability;
+  if (!a) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  const c = byId(CONDS, a.cond), e = byId(EFFECTS, a.eff), vw = a.vow ? byId(VOWS, a.vow) : null;
+  el.innerHTML = `<h2>あなたの能力（相手には非公開）</h2><dl class="kv">
+    <dt>能力名</dt><dd><b>『${esc(a.name)}』</b>${v.you.sealed ? ' <span class="chip bad">封印済み</span>' : ''}</dd>
+    <dt>発動条件</dt><dd>${esc(c.label)} <span class="dim small">― ${esc(c.desc)}</span></dd>
+    <dt>効果</dt><dd>${esc(e.label)} <span class="dim small">― ${esc(e.desc)} ${esc(e.boostDesc)}</span></dd>
+    <dt>誓約</dt><dd>${vw ? esc(vw.label) + ' <span class="dim small">― ' + esc(vw.desc) + '</span>' : '<span class="dim">なし</span>'}</dd>
+    <dt>あなたの説明</dt><dd>${v.you.claim ? '条件『' + esc(byId(CONDS, v.you.claim.cond).label) + '』／効果『' + esc(byId(EFFECTS, v.you.claim.eff).label) + '』' +
+      (v.you.claim.cond === a.cond && v.you.claim.eff === a.eff ? ' <span class="chip good">本当（強化有効）</span>' : ' <span class="chip warn">嘘（強化なし）</span>') : '<span class="dim">まだ説明していない</span>'}</dd></dl>`;
+}
+
+/* --- コントロール欄 --- */
+function optHTML(arr, sel) { return arr.map(x => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(x.label)}</option>`).join(''); }
+function renderControls(v) {
+  const el = $('controls');
+  if (v.phase === 'build') return renderBuild(el, v);
+  if (v.phase === 'over') {
+    el.innerHTML = `<h2>対戦終了</h2><p class="dim">ログの最後に両者の能力が公開されています。</p>
+      <div class="row"><button id="btnRematch" class="primary" ${v.rematch.you ? 'disabled' : ''}>${v.rematch.you ? '再戦を希望済み' : '再戦する'}</button>
+      <span class="note">${v.rematch.opp && !v.rematch.you ? '相手が再戦を希望しています！' : (v.rematch.you ? '相手の返事を待っています…' : '新しい能力を作り直して再対戦します')}</span></div>`;
+    $('btnRematch').onclick = () => { send({ t: 'rematch' }); };
+    return;
+  }
+  renderTurn(el, v);
+}
+function renderBuild(el, v) {
+  if (v.you.built) {
+    el.innerHTML = `<h2>能力作成</h2><p class="pulse">能力を確定しました。相手の完成を待っています…</p>`; return;
+  }
+  const u = App.ui.build = App.ui.build || { name: '', cond: null, eff: null, vow: null };
+  const card = (grp, x, sign, extra) => `<label class="card ${u[grp] === x.id ? 'sel' : ''}" data-grp="${grp}"><input type="radio" name="${grp}" value="${x.id}" ${u[grp] === x.id ? 'checked' : ''}>
+    <span class="pt ${sign > 0 ? 'plus' : 'minus'}">${sign > 0 ? '+' : '−'}${sign > 0 ? x.pts : x.cost}</span><b>${esc(x.label)}</b>${extra || ''}<small>${esc(x.desc)}${x.boostDesc ? '<br>' + esc(x.boostDesc) : ''}</small></label>`;
+  el.innerHTML = `<h2>① 能力を作る（相手と同時・非公開）</h2>
+    <div class="row"><label for="abName">能力名</label><input id="abName" type="text" class="grow" maxlength="${CFG.NAME_MAX}" placeholder="例：無明の鎖（${CFG.NAME_MAX}文字まで）" value="${esc(u.name)}"></div>
+    <h3>発動条件を1つ選ぶ（厳しいほどポイントをもらえる）</h3><div class="cards">${CONDS.map(x => card('cond', x, 1)).join('')}</div>
+    <h3>効果を1つ選ぶ（ポイントを消費）</h3><div class="cards">${EFFECTS.map(x => card('eff', x, -1, x.needVow ? ' <span class="chip bad">誓約必須</span>' : '')).join('')}</div>
+    <h3>誓約（任意・破ると即敗北のかわりに大ポイント）</h3><div class="cards">
+      <label class="card ${!u.vow ? 'sel' : ''}" data-grp="vow"><input type="radio" name="vow" value="" ${!u.vow ? 'checked' : ''}><b>誓約なし</b><small>リスクなし。ポイントは増えません。</small></label>
+      ${VOWS.map(x => card('vow', x, 1)).join('')}</div>
+    <div id="budget" class="budget"></div>
+    <button id="btnBuild" class="primary">この能力で確定する</button>`;
+  const upd = () => {
+    el.querySelectorAll('.card').forEach(c => { const r = c.querySelector('input'); c.classList.toggle('sel', r.checked); });
+    const ev = E.evalBuild({ cond: u.cond, eff: u.eff, vow: u.vow });
+    const c = u.cond ? byId(CONDS, u.cond) : null, e = u.eff ? byId(EFFECTS, u.eff) : null, vw = u.vow ? byId(VOWS, u.vow) : null;
+    $('budget').innerHTML = `基本 ${CFG.BASE_POINTS} ＋ 条件 ${c ? '+' + c.pts : '?'} ＋ 誓約 ${vw ? '+' + vw.pts : '0'} ＝ <b>${ev.total}</b> ポイント　／　効果コスト <b>${e ? e.cost : '?'}</b>　→　残り <b class="${ev.remain >= 0 ? 'ok' : 'ng'}">${e ? ev.remain : '—'}</b>` +
+      (ev.errors.length ? '<br><span class="ng">' + ev.errors.map(esc).join(' / ') + '</span>' : '<br><span class="ok">この能力で確定できます</span>');
+    $('btnBuild').disabled = !ev.ok;
+  };
+  el.querySelectorAll('input[type=radio]').forEach(r => r.onchange = () => { u[r.name] = r.value || null; upd(); });
+  $('abName').oninput = e => { u.name = e.target.value; };
+  $('btnBuild').onclick = () => {
+    $('btnBuild').disabled = true;
+    send({ t: 'build', ability: { name: u.name, cond: u.cond, eff: u.eff, vow: u.vow } });
+  };
+  upd();
+}
+function renderTurn(el, v) {
+  const u = App.ui, y = v.you, o = v.opp;
+  const vow = y.ability && y.ability.vow;
+  const av = y.avail, minA = vow === 'def3' ? Math.max(0, av - CFG.VOW_DEF_MAX) : 0;
+  if (u.attack == null) u.attack = Math.min(av, Math.max(minA, Math.round(av / 2)));
+  u.attack = Math.min(av, Math.max(minA, u.attack));
+  if (u.forced == null) u.forced = o.avail;
+  if (u.gc === undefined) u.gc = o.knownCond || CONDS[0].id;
+  if (u.ge === undefined) u.ge = o.knownEff || EFFECTS[0].id;
+  if (u.ec === undefined) u.ec = CONDS[0].id;
+  if (u.ee === undefined) u.ee = EFFECTS[0].id;
+  let h = `<h2>ターン ${v.turn} / ${v.maxTurns}　— 配分・看破・説明</h2>`;
+  if (y.locked) {
+    h += `<p class="pulse">配分を確定しました。相手の入力を待っています…</p>`;
+    el.innerHTML = h; return;
+  }
+  // 配分
+  if (v.youControlled) h += `<div class="badbox">相手の能力により、このターンの配分は<b>相手に決められます</b>。（看破・説明はできます）</div>`;
+  else {
+    h += `<div class="split"><span class="a">攻撃 <span id="vA">${u.attack}</span></span><span class="d">防御 <span id="vD">${av - u.attack}</span></span></div>
+      <input id="slA" type="range" min="0" max="${av}" step="1" value="${u.attack}">
+      <div class="note">使えるオーラ：${av}（上限${y.cap}${y.pen ? '、看破失敗で−' + y.pen : ''}）　ダメージ＝自分の攻撃 − 相手の防御</div>`;
+    if (vow === 'def3') h += `<div class="warnbox">誓約「防御最大${CFG.VOW_DEF_MAX}」：攻撃は ${minA} 以上に自動制限されます。</div>`;
+  }
+  if (v.youControlling) {
+    h += `<div class="sect"><b style="color:var(--green)">支配発動中：</b>相手の配分をあなたが決めます。
+      <div class="split"><span class="a">相手の攻撃 <span id="fA">${u.forced}</span></span><span class="d">相手の防御 <span id="fD">${o.avail - u.forced}</span></span></div>
+      <input id="slF" type="range" min="0" max="${o.avail}" step="1" value="${u.forced}">
+      <div class="note">相手のオーラは ${o.avail}。相手の防御を薄くして自分の攻撃を通すか、攻撃を抑えて被害を減らすか…。</div></div>`;
+  }
+  // 看破
+  h += `<div class="sect"><label><input type="checkbox" id="gOn" ${u.gOn ? 'checked' : ''} ${o.sealed ? 'disabled' : ''}> <b>看破を宣言する</b>
+    <span class="dim small">（当たれば相手の能力を封印／外れると次ターンのオーラ−${CFG.GUESS_PENALTY}）</span></label>`;
+  if (o.sealed) h += `<div class="note">相手の能力はすでに封印されています。</div>`;
+  else {
+    h += `<div id="gBox" class="${u.gOn ? '' : 'hidden'}"><div class="row"><span class="dim small">条件</span><select id="gc" class="grow">${optHTML(CONDS, u.gc)}</select></div>
+      <div class="row"><span class="dim small">効果</span><select id="ge" class="grow">${optHTML(EFFECTS, u.ge)}</select></div>
+      <div id="gWarn"></div></div>`;
+    if (o.knownCond || o.knownEff) h += `<div class="note" style="color:var(--aura2)">判明している情報：${o.knownCond ? '条件＝' + esc(byId(CONDS, o.knownCond).label) : ''} ${o.knownEff ? '／効果＝' + esc(byId(EFFECTS, o.knownEff).label) : ''}</div>`;
+    if (y.failed.length) h += `<div class="note">外れた看破（${y.failed.length}回）：${y.failed.map(f => { const [c, e] = f.split('|'); return esc(byId(CONDS, c).label) + '×' + esc(byId(EFFECTS, e).label); }).join('、')}</div>`;
+  }
+  h += `</div>`;
+  // 説明
+  h += `<div class="sect"><b>能力の説明</b> <span class="dim small">（1ターン1回・送信は即時。完全に本当なら効果が強化／嘘なら無し。相手には真偽が分かりません）</span>`;
+  if (y.explained) h += `<div class="note">このターンはすでに説明しました。</div>`;
+  else h += `<div class="row"><span class="dim small">条件</span><select id="ec" class="grow">${optHTML(CONDS, u.ec)}</select></div>
+    <div class="row"><span class="dim small">効果</span><select id="ee" class="grow">${optHTML(EFFECTS, u.ee)}</select></div>
+    <div class="row"><button id="btnTrue">自分の本当の能力を入れる</button><button id="btnExplain">相手に説明する</button></div>`;
+  h += `</div>
+    <div class="sect"><button id="btnLock" class="primary" style="width:100%;font-size:17px;padding:12px">配分を確定する</button></div>`;
+  el.innerHTML = h;
+  // イベント
+  const sl = $('slA');
+  if (sl) sl.oninput = () => {
+    let a = Number(sl.value); if (a < minA) { a = minA; sl.value = a; }
+    u.attack = a; $('vA').textContent = a; $('vD').textContent = av - a;
+  };
+  const sf = $('slF');
+  if (sf) sf.oninput = () => { u.forced = Number(sf.value); $('fA').textContent = u.forced; $('fD').textContent = o.avail - u.forced; };
+  const updWarn = () => {
+    const w = $('gWarn'); if (!w) return;
+    w.innerHTML = y.failed.includes(u.gc + '|' + u.ge) ? '<div class="warnbox">この組み合わせは以前に外れています。</div>' : '';
+  };
+  if ($('gOn')) $('gOn').onchange = e => { u.gOn = e.target.checked; $('gBox') && $('gBox').classList.toggle('hidden', !u.gOn); updWarn(); };
+  if ($('gc')) { $('gc').onchange = e => { u.gc = e.target.value; updWarn(); }; $('ge').onchange = e => { u.ge = e.target.value; updWarn(); }; updWarn(); }
+  if ($('ec')) {
+    $('ec').onchange = e => { u.ec = e.target.value; }; $('ee').onchange = e => { u.ee = e.target.value; };
+    $('btnTrue').onclick = () => { u.ec = y.ability.cond; u.ee = y.ability.eff; $('ec').value = u.ec; $('ee').value = u.ee; };
+    $('btnExplain').onclick = () => { $('btnExplain').disabled = true; send({ t: 'explain', cond: u.ec, eff: u.ee }); };
+  }
+  $('btnLock').onclick = () => {
+    $('btnLock').disabled = true;
+    const m = { t: 'submit', attack: v.youControlled ? null : u.attack };
+    if (v.youControlling) m.forced = u.forced;
+    if (u.gOn && !o.sealed) m.guess = { cond: u.gc, eff: u.ge };
+    send(m);
+  };
+}
+
+/* --- チャット --- */
+function renderChat() {
+  const box = $('chat');
+  box.innerHTML = App.chat.map(c => `<div class="cm ${c.from === App.me ? 'me' : ''}"><span class="who">${esc(c.name)}</span>：${esc(c.text)}</div>`).join('');
+  box.scrollTop = box.scrollHeight;
+}
+function sendChat() {
+  const i = $('chatIn'); const t = i.value.trim(); if (!t) return;
+  i.value = ''; send({ t: 'chat', text: t });
+}
+
+/* ---------- 起動 ---------- */
+function startCpu() {
+  App.myName = getName(); App.mode = 'cpu'; App.me = 0;
+  App.cpuLevel = Number($('cpuLevel').value) || 0; App.lastCpuBuild = null; App.tauntSeen = 0;
+  setConn('CPU戦（' + (App.cpuLevel ? 'つよい' : 'ふつう') + '）', true);
+  startGame([App.myName, E.cpuName(Math.random) + '(CPU)']);
+}
+function init() {
+  buildHelp();
+  try { $('inName').value = localStorage.getItem('nen_name') || ''; } catch (e) {}
+  const q = new URLSearchParams(location.search).get('room');
+  if (q) { $('inRoom').value = q.toUpperCase(); titleMsg('招待リンクから開きました。名前を入れて「参加する」を押してください。'); }
+  $('btnHelp').onclick = () => $('helpModal').classList.remove('hidden');
+  $('btnHelpClose').onclick = () => $('helpModal').classList.add('hidden');
+  $('helpModal').onclick = e => { if (e.target === $('helpModal')) $('helpModal').classList.add('hidden'); };
+  $('btnCpu').onclick = startCpu;
+  $('btnHost').onclick = hostRoom;
+  $('btnJoin').onclick = joinRoom;
+  $('inRoom').onkeydown = e => { if (e.key === 'Enter') joinRoom(); };
+  $('btnLeave').onclick = () => { if (!App.game || confirm('対戦をやめてタイトルに戻りますか？')) goHome(); };
+  $('btnLobbyCancel').onclick = () => { goHome(); };
+  $('btnCopyLink').onclick = () => copyText($('lobbyLink').value);
+  $('btnCopyCode').onclick = () => copyText($('lobbyCode').textContent);
+  $('chatSend').onclick = sendChat;
+  $('chatIn').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) sendChat(); };
+  const revealChat = () => {
+    const el = $('chatIn');
+    if (!el) return;
+    try { el.scrollIntoView({ block: 'end', behavior: 'smooth' }); } catch (e) { el.scrollIntoView(false); }
+  };
+  $('chatIn').addEventListener('focus', () => setTimeout(revealChat, 350));
+  if (window.visualViewport) {
+    visualViewport.addEventListener('resize', () => {
+      if (document.activeElement === $('chatIn')) revealChat();
+    });
+  }
+  showScreen('Title');
+}
+init();
+})();
+</script>
+</body>
+</html>

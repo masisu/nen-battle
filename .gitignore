@@ -1,0 +1,5 @@
+test/node_modules/
+test/package-lock.json
+test/peerjs.min.js
+test/shot_*.png
+.DS_Store

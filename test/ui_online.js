@@ -1,0 +1,51 @@
+const { chromium } = require('playwright-core');
+const turnNo = t => { const m = /ターン (\d+)/.exec(t || ''); return m ? m[1] : '0'; };
+(async () => {
+  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] });
+  const mk = async () => { const c = await browser.newContext({ viewport: { width: 1200, height: 1000 } }); const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') p.errs.push(m.text()); }); return p; };
+  const H = await mk(), G = await mk();
+  await H.goto('file:///workspace/nen-battle/index.html');
+  await H.fill('#inName', 'ホスト太郎'); await H.click('#btnHost');
+  await H.waitForSelector('#screenLobby:not(.hidden)', { timeout: 20000 });
+  const code = (await H.textContent('#lobbyCode')).trim();
+  const link = await H.inputValue('#lobbyLink');
+  console.log('room code', code, 'link', link);
+  await G.goto(link);
+  console.log('prefilled code:', await G.inputValue('#inRoom'));
+  await G.fill('#inName', 'ゲスト花子'); await G.click('#btnJoin');
+  await H.waitForSelector('#abName', { timeout: 30000 }); await G.waitForSelector('#abName', { timeout: 30000 });
+  console.log('both connected, build screens up');
+  const build = async (p, c, e, v) => { await p.check(`input[name=cond][value=${c}]`); await p.check(`input[name=eff][value=${e}]`); await p.check(`input[name=vow][value=${v}]`); await p.click('#btnBuild'); };
+  await build(H, 'same', 'kill', 'kaijo'); await build(G, 'turn3', 'cap', 'once');
+  await H.fill('#chatIn', 'よろしく'); await H.press('#chatIn', 'Enter');
+  await G.fill('#chatIn', 'こちらこそ'); await G.press('#chatIn', 'Enter');
+  const turn = async (p, atk) => {
+    await p.waitForSelector('#btnLock, #btnRematch', { timeout: 15000 });
+    if (await p.$('#btnRematch')) return false;
+    if (await p.$('#slA')) await p.$eval('#slA', (el, v) => { el.value = v; el.dispatchEvent(new Event('input')); }, String(atk));
+    if (await p.$('#slF')) await p.$eval('#slF', (el) => { el.value = 10; el.dispatchEvent(new Event('input')); });
+    await p.click('#btnLock'); return true;
+  };
+  let n = 0;
+  for (let k = 0; k < 40; k++) {
+    await H.waitForSelector('#btnLock, #btnRematch'); await G.waitForSelector('#btnLock, #btnRematch');
+    if (await H.$('#btnRematch')) break;
+    if (k === 1) { await G.selectOption('#ec', 'same'); await G.selectOption('#ee', 'kill'); await G.click('#btnExplain'); await H.waitForTimeout(500); console.log('host log shows explain:', (await H.textContent('#log')).includes('【能力説明】ゲスト花子')); }
+    if (k === 2) { await H.check('#gOn'); await H.selectOption('#gc', 'turn3'); await H.selectOption('#ge', 'cap'); }
+    const tH = turnNo(await H.textContent('#controls h2'));
+    await Promise.all([turn(H, 5 + (k % 3)), turn(G, 3 + (k % 5))]); n++;
+    await H.waitForFunction(t => !document.querySelector('#btnLock') || document.querySelector('#controls h2').textContent.indexOf('ターン ' + t + ' ') < 0, tH, { timeout: 15000 }).catch(() => {});
+    await G.waitForTimeout(150);
+  }
+  await H.waitForSelector('#btnRematch'); await G.waitForSelector('#btnRematch', { timeout: 10000 });
+  console.log('turns:', n, 'host banner:', (await H.textContent('#resultBanner')).replace(/\s+/g, ' '), '| guest banner:', (await G.textContent('#resultBanner')).replace(/\s+/g, ' '));
+  console.log('guest chat:', (await G.textContent('#chat')));
+  // 非公開情報がゲスト画面に漏れていないか（ホストの能力名 を入力していない→「名もなき能力」を確認、相手の条件が?のまま）
+  console.log('guest sees opp fighter:', (await G.textContent('#fighters')).replace(/\s+/g, ' ').slice(0, 260));
+  await H.screenshot({ path: 'shot_online_host.png', fullPage: true }); await G.screenshot({ path: 'shot_online_guest.png', fullPage: true });
+  await H.click('#btnRematch'); await G.click('#btnRematch');
+  await H.waitForSelector('#abName', { timeout: 10000 }); await G.waitForSelector('#abName', { timeout: 10000 });
+  console.log('rematch -> both back at build screen');
+  console.log('host errors', JSON.stringify(H.errs), 'guest errors', JSON.stringify(G.errs));
+  await browser.close();
+})().catch(e => { console.log('TEST FAIL', e.message); process.exit(1); });

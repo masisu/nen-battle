@@ -576,6 +576,9 @@ function viewFor(st, i) {
       knownSys: me.knows.sys ? op.deckSys : null,
       lastPlay: lr ? lr[1 - i].shown : [],
       shown: op.shown.map(s => ({ turn: s.turn, cards: s.cards.slice() })),
+      /* 系統・能力の全体公開は終了後のみ。途中で送ると画像URLからも漏れる */
+      deckSys: st.phase === 'over' ? op.deckSys : null,
+      ability: st.phase === 'over' ? op.ability : null,
     },
     rematch: { you: st.rematch[i], opp: st.rematch[1 - i] },
     log: st.log.filter(e => e.vis === 'all' || e.vis === i)

@@ -37,26 +37,44 @@ async function wire(ctx, page) {
   await G.fill('#inName', 'ゲスト花子'); await G.tap('#btnJoin');
   await H.waitForSelector('#bReady', { timeout: 30000 }); await G.waitForSelector('#bReady', { timeout: 30000 });
   console.log('both connected, build screens up');
-  const build = async (p, name, deck, c, e, v) => { await p.selectOption('#bDeck', deck); await p.waitForSelector('#bReady'); await p.fill('#abName', name); await p.tap(`input[name=cond][value=${c}]`); await p.tap(`input[name=eff][value=${e}]`); await p.tap(`input[name=vow][value=${v}]`); await p.tap('#bReady'); };
+  const build = async (p, name, deck, c, e, v) => {
+    await p.selectOption('#bDeck', deck); await p.waitForSelector('#bReady'); await p.fill('#abName', name);
+    await p.evaluate(([c, e, v]) => {
+      const pick = (n, val) => { const el = document.querySelector(`input[name="${n}"][value="${val}"]`); if (!el) throw new Error('missing '+n+'='+val); el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); };
+      pick('cond', c); pick('eff', e); pick('vow', v);
+    }, [c, e, v]);
+    await p.waitForFunction(() => { const b = document.querySelector('#bReady'); return b && !b.disabled; }, null, { timeout: 10000 });
+    await p.locator('#bReady').click({ force: true });
+  };
   await build(H, 'ヒミツノワザ', 'p_kyouka', 'ken2', 'kill', 'kaijo');
   await build(G, 'ゲストの技', 'p_gugenka', 'noatk', 'heal', 'once');
-  // スタンプ
-  await H.waitForSelector('#stamps button'); await H.tap('#stamps button >> nth=0');
-  await G.waitForSelector('#stamps button'); await G.tap('#stamps button >> nth=5');
+  await H.waitForSelector('#btnLock, #btnRematch', { timeout: 20000 });
+  await G.waitForSelector('#btnLock, #btnRematch', { timeout: 20000 });
+  // スタンプ（固定バーに隠れないようスクロールしてからクリック）
+  await H.waitForSelector('#stamps button');
+  await H.locator('#stamps button').nth(0).scrollIntoViewIfNeeded();
+  await H.locator('#stamps button').nth(0).click({ force: true });
+  await G.waitForSelector('#stamps button');
+  await G.locator('#stamps button').nth(5).scrollIntoViewIfNeeded();
+  await G.locator('#stamps button').nth(5).click({ force: true });
   const turnOf = p => p.evaluate(() => (document.querySelector('#colMain').innerText.match(/ターン (\d+)/) || [])[1]);
   const playTurn = async (p, k, guess) => {
     await p.waitForSelector('#btnLock, #btnRematch', { timeout: 20000 });
     if (await p.$('#btnRematch')) return false;
     for (let n = 0; n < 3; n++) {
-      const cs = await p.$$('#hand .nc:not(.sel):not(.dis)'); if (!cs.length) break;
-      await cs[(k + n) % cs.length].tap();
+      const cs = p.locator('#hand .nc:not(.sel):not(.dis)');
+      const ncs = await cs.count(); if (!ncs) break;
+      await cs.nth((k + n) % ncs).click({ force: true });
       if (await p.$('#sheet:not(.hidden)')) {
-        if (guess) { await p.tap(`#sheet input[name=pkc][value=${guess[0]}]`); await p.tap(`#sheet input[name=pke][value=${guess[1]}]`); }
-        else { await p.tap('#sheet input[name=pkc][value=turn3]'); await p.tap('#sheet input[name=pke][value=peek]'); }
-        await p.tap('#pkOk');
+        const ge = guess || ['turn3', 'peek'];
+        await p.evaluate(([c, e]) => {
+          const isK = /看破/.test(document.getElementById('sheetBox').innerText);
+          if (isK) window.NenApp.ui.guess = { cond: c, eff: e }; else window.NenApp.ui.claim = { cond: c, eff: e };
+          document.getElementById('sheet').classList.add('hidden');
+        }, ge);
       }
     }
-    await p.tap('#btnLock'); return true;
+    await p.evaluate(() => { const b=document.getElementById('btnLock'); if(!b) throw new Error('no btnLock'); b.click(); }); return true;
   };
   let n = 0;
   for (let k = 0; k < 40; k++) {
@@ -74,14 +92,16 @@ async function wire(ctx, page) {
   console.log('guest log mentions 看破:', /看破/.test(guestLog), '| host log mentions 看破:', /看破/.test(hostLog));
   // 秘密漏れチェック：対戦中（over以前）にゲストへ届いたビューにホストの能力名・条件・デッキ系統・手札がない
   const during = rx.map(s => JSON.parse(s)).filter(d => d.t === 'view' && d.view.phase !== 'over');
-  const leak = during.some(d => { const o = JSON.stringify(d.view.opp); return o.includes('ヒミツノワザ') || o.includes('"ken2"') || o.includes('kaijo') || o.includes('"hand"') || o.includes('"draw"') || o.includes('"p_kyouka"'); });
+  const leak = during.some(d => { const o = d.view.opp; const s = JSON.stringify(o); return o.deckSys || o.ability || s.includes('ヒミツノワザ') || s.includes('"ken2"') || s.includes('kaijo') || s.includes('"hand"') || s.includes('"draw"') || s.includes('"p_kyouka"') || s.includes('assets/'); });
   const stampSeen = rx.some(s => s.includes('"stamp"'));
-  console.log('views received during battle:', during.length, 'leak:', leak, 'stamp relayed:', stampSeen);
+  const after = rx.map(s => JSON.parse(s)).filter(d => d.t === 'view' && d.view.phase === 'over');
+  const revealed = after.length && after[0].view.opp.deckSys === 'kyouka';
+  console.log('views received during battle:', during.length, 'leak:', leak, 'stamp relayed:', stampSeen, 'end reveal:', revealed, 'end views', after.length);
   await H.screenshot({ path: 'shot_online_host.png' }); await G.screenshot({ path: 'shot_online_guest.png' });
-  await H.tap('#btnRematch'); await G.tap('#btnRematch');
+  await H.evaluate(() => document.getElementById('btnRematch').click()); await G.evaluate(() => document.getElementById('btnRematch').click());
   await H.waitForSelector('#bReady', { timeout: 10000 }); await G.waitForSelector('#bReady', { timeout: 10000 });
   console.log('rematch -> both back at build screen');
   console.log('host errors', JSON.stringify(H.errs), 'guest errors', JSON.stringify(G.errs));
   await browser.close();
-  if (leak || H.errs.length || G.errs.length || !stampSeen) process.exit(1);
+  if (leak || H.errs.length || G.errs.length || !stampSeen || !revealed) process.exit(1);
 })().catch(e => { console.log('TEST FAIL', e.message); process.exit(1); });

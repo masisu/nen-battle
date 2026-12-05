@@ -149,9 +149,19 @@ setHand(s, 0, ['gouriki', 'ten', 'ten', 'ten', 'ten']); setHand(s, 1, ['gouriki'
 play(s, 0, ['gouriki']); play(s, 1, ['gouriki']); assert.strictEqual(s.result.winner, 1);
 // --- ビューに相手の秘密がない ---
 s = mk({ name: 'SECRETNAME', cond: 'miss', eff: 'kill', vow: 'kaijo' }, null, E.PRESETS[0], E.PRESETS[1]);
-const vj = JSON.stringify(E.viewFor(s, 1).opp);
+const vMid = E.viewFor(s, 1);
+const vj = JSON.stringify(vMid.opp);
 assert(!vj.includes('SECRETNAME') && !vj.includes('kaijo') && !vj.includes('"miss"') && !vj.includes('kyouka') && !vj.includes('"hand"'));
-assert.strictEqual(E.viewFor(s, 1).opp.handCount, 5);
+assert.strictEqual(vMid.opp.handCount, 5);
+assert.strictEqual(vMid.opp.deckSys, null);
+assert.strictEqual(vMid.opp.ability, null);
+assert(!JSON.stringify(vMid).includes('assets/'), 'no art path leak mid-game');
+// 終了後だけ相手の系統・能力が届く
+s.phase = 'over'; s.result = { winner: 0, reason: 'test' };
+const vEnd = E.viewFor(s, 1);
+assert.strictEqual(vEnd.opp.deckSys, 'kyouka');
+assert.strictEqual(vEnd.opp.ability.name, 'SECRETNAME');
+assert.strictEqual(vEnd.you.deckSys, 'housyutsu');
 // --- 再戦 ---
 s.phase = 'over'; E.requestRematch(s, 0); assert.strictEqual(s.phase, 'over'); E.requestRematch(s, 1); assert.strictEqual(s.phase, 'build');
 console.log('unit tests passed');

@@ -41,7 +41,8 @@ CPUは毎回違うデッキと能力を組みます。嘘の説明をしたり�
 
 ## ファイル
 
-- `index.html` … 公開用の単一ファイル（外部読み込みは PeerJS の CDN のみ）
+- `index.html` … 公開用のページ（外部読み込みは PeerJS の CDN のみ。系統のキャラ絵は `assets/`）
+- `assets/` … 6系統のオリジナルキャラポートレート（480px と 160px の WebP）
 - `src/` … ソース（`head.html` / `engine.js` / `app.js`）。変更後は `./build.sh` で `index.html` を再生成します
 - `test/` … `unit.js`（ルール）、`sim.js`（CPU同士の大量対戦）、`ui_mobile.js` / `ui_cpu.js`（画面操作）、`ui_online_mock.js`（オンライン進行の模擬テスト）
 

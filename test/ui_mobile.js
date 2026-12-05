@@ -17,12 +17,24 @@ const LEVEL = process.argv[2] || '0';
     const o = await page.evaluate(() => { const w = document.documentElement.clientWidth; const bad = []; document.querySelectorAll('body *').forEach(e => { const r = e.getBoundingClientRect(); if (r.width && r.right > w + 1 && !e.closest('.hand,.revrow,.filters')) bad.push((e.id || e.className || e.tagName) + ':' + Math.round(r.right)); }); return { sw: document.documentElement.scrollWidth, w, bad: bad.slice(0, 5) }; });
     if (o.sw > o.w + 1 || o.bad.length) errors.push('overflow at ' + label + ' ' + JSON.stringify(o));
   };
+  const waitImgs = async label => {
+    await page.waitForFunction(() => [...document.images].filter(i => i.offsetParent !== null || i.getClientRects().length).every(i => i.complete && i.naturalWidth > 0), { timeout: 15000 });
+    await page.waitForTimeout(200);
+    const broken = await page.evaluate(() => [...document.images].filter(i => (i.offsetParent !== null || i.getClientRects().length) && !i.naturalWidth).map(i => i.currentSrc || i.src));
+    if (broken.length) errors.push('broken images at ' + label + ': ' + broken.join(','));
+  };
   await page.goto(process.env.NEN_URL || 'file:///workspace/nen-battle/index.html');
+  await page.waitForSelector('#titleFaces img');
+  await waitImgs('title');
   await overflow('title');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: SHOTS + '/title.png' });
   await page.fill('#inName', 'マサ');
   // ---- デッキ編成 ----
   await page.tap('#btnDeck');
   await page.waitForSelector('#dbPick');
+  await page.waitForSelector('.sysgrid img');
+  await waitImgs('deck');
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: SHOTS + '/deckbuilder.png' });
   await overflow('deck');
@@ -75,13 +87,13 @@ const LEVEL = process.argv[2] || '0';
           await page.tap('#pkOk');
         }
       }
-      if (!shot && round === 0 && turns === 2) { await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: SHOTS + '/battle.png' }); await overflow('battle'); shot = true; }
+      if (!shot && round === 0 && turns === 2) { await waitImgs('battle'); await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: SHOTS + '/battle.png' }); await overflow('battle'); shot = true; }
       await overflow('turn' + turns);
       await page.tap('#btnLock');
       await page.waitForFunction(t => !document.querySelector('#btnLock') || !document.querySelector('#hand') || ((document.querySelector('#colMain').innerText.match(/ターン (\d+)/) || [])[1] !== t), turnTxt, { timeout: 20000 }).catch(() => {});
     }
     await page.waitForSelector('#btnRematch', { timeout: 20000 });
-    if (round === 0) { await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: SHOTS + '/result.png' }); }
+    if (round === 0) { await waitImgs('result'); await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: SHOTS + '/result.png' }); }
     const banner = (await page.textContent('#resultBanner')).replace(/\s+/g, ' ');
     const logLen = await page.$$eval('#log .le', x => x.length);
     console.log('round', round + 1, 'turns', turns, 'kanpa/setsumei picks', picks, 'result:', banner, 'log lines', logLen);

@@ -47,8 +47,36 @@ main{max-width:980px;margin:0 auto;padding:12px;padding-bottom:calc(96px + env(s
 .chip{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);background:#120f26;color:#cfc6ff;white-space:nowrap}
 .chip.bad{border-color:var(--red);color:#ff9bb0}.chip.good{border-color:var(--aura2);color:#8ff5e8}.chip.warn{border-color:var(--gold);color:var(--gold)}
 .chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+/* ---- 系統ポートレート ---- */
+.faces{display:flex;gap:6px;justify-content:center;margin:10px auto 6px;max-width:100%;padding:0 2px}
+.faces figure{flex:1 1 0;min-width:0;margin:0;text-align:center}
+.faces .port{width:100%;height:auto;border-radius:8px}
+.faces figcaption{font-size:10px;color:var(--dim);margin-top:3px;letter-spacing:.04em}
+.port{aspect-ratio:3/4;object-fit:cover;object-position:center 18%;border-radius:10px;display:block;background:#0b0918;border:2px solid var(--c,var(--line));box-shadow:0 0 12px color-mix(in srgb,var(--c,#2a2650) 35%,transparent)}
+.port.sil{background:linear-gradient(180deg,#1c1833,#0a0814);border-color:#2a2650;box-shadow:none;display:flex;align-items:flex-end;justify-content:center;position:relative;overflow:hidden}
+.port.sil:before{content:"";position:absolute;top:22%;width:38%;aspect-ratio:1;border-radius:50%;background:#2e2a4a}
+.port.sil:after{content:"";position:absolute;bottom:-8%;width:70%;height:48%;border-radius:40% 40% 0 0;background:#2e2a4a}
+.port.sil .qmark{position:relative;z-index:1;font-weight:900;font-size:1.35em;color:#cfc6ff;text-shadow:0 0 8px #000;margin-bottom:8%}
+.deckport{flex:0 0 36px;width:36px}
+.deckport .port,.deckport .port.sil{width:36px;height:48px;border-radius:6px}
+.sysgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.syscard{padding:0;border-width:2px;border-color:color-mix(in srgb,var(--c) 70%,#222);background:#0b0918;overflow:hidden;display:flex;flex-direction:column;min-width:0;min-height:0}
+.syscard .port{width:100%;height:auto;border:0;border-radius:0;box-shadow:none}
+.syscard span{display:block;padding:4px 4px 6px;font-weight:800;font-size:12px;color:color-mix(in srgb,var(--c) 80%,#fff)}
+.syscard.on{box-shadow:0 0 0 2px #fff inset,0 0 16px var(--c);border-color:#fff}
+.vsrow{display:flex;align-items:center;gap:8px;margin:8px 0}
+.vsrow figure{flex:1 1 0;min-width:0;margin:0;text-align:center}
+.vsrow .port{width:100%;height:auto}
+.vsrow figcaption{font-size:12px;margin-top:6px;line-height:1.4}
+.vsrow .vs{flex:0 0 auto;font-weight:900;color:var(--gold);letter-spacing:.1em}
 /* ---- プレイヤー帯 ---- */
-.pbar{position:relative;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:linear-gradient(180deg,#14112b,#0b0918);overflow:visible}
+.pbar{position:relative;display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:linear-gradient(180deg,#14112b,#0b0918);overflow:visible}
+.pbar .port,.pbar .port.sil{flex:0 0 64px;width:64px;height:85px;max-width:64px}
+.pbar .pbody{flex:1;min-width:0;position:relative}
+.handpanel{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));z-index:11;margin-bottom:8px;box-shadow:0 -10px 18px rgba(0,0,0,.35)}
+.banner .vsrow{margin:10px 0 0}
+.banner .vsrow figcaption{color:var(--txt)}
+@media(max-width:420px){.pbar .port,.pbar .port.sil{flex:0 0 56px;width:56px;height:75px;max-width:56px}}
 .pbar.opp{box-shadow:inset 0 0 26px rgba(255,77,109,.12)}.pbar.you{box-shadow:inset 0 0 26px rgba(39,224,201,.12)}
 .pbar .top{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .pbar .nm{font-weight:800;font-size:16px}.pbar .tag{font-size:11px;color:var(--dim)}
@@ -105,8 +133,7 @@ main{max-width:980px;margin:0 auto;padding:12px;padding-bottom:calc(96px + env(s
 .budget{font-size:14px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;margin:10px 0;background:#0a0816}
 .ok{color:var(--green)}.ng{color:var(--red)}
 /* デッキビルダー */
-.sysbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.sysbtn{border-width:2px}.sysbtn.on{box-shadow:0 0 0 2px #fff inset,0 0 14px var(--c);background:color-mix(in srgb,var(--c) 35%,#100e1c)}
+.sysbtns{display:none}
 .filters{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px}
 .filters button{flex:0 0 auto;min-height:36px;padding:4px 12px;font-size:13px;border-radius:99px}
 .filters button.on{border-color:var(--aura2);color:#8ff5e8}
@@ -159,10 +186,12 @@ details>summary{cursor:pointer;min-height:36px;display:flex;align-items:center;f
 <main>
 <section id="screenTitle" class="hero">
   <div class="big">念能力<br>デザインバトル</div>
+  <div id="titleFaces" class="faces"></div>
   <p class="center dim small">デッキを組み、隠された念能力を見破れ。<br>系統・カード・誓約で読み合う1対1カードバトル。</p>
   <div class="panel">
     <div class="row"><label for="inName">名前</label><input id="inName" type="text" maxlength="12" placeholder="例：マサ" class="grow"></div>
-    <div class="row"><span class="dim small">使用デッキ</span><select id="titleDeck" class="grow"></select></div>
+    <div class="note">使用デッキ</div>
+    <div class="row" style="margin-top:4px"><span id="titleDeckPort" class="deckport"></span><select id="titleDeck" class="grow"></select></div>
     <button id="btnDeck" class="wide">デッキを編成する</button>
   </div>
   <div class="panel">

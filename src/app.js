@@ -35,6 +35,25 @@ function copyText(t) {
 const sysOf = id => (id ? SYSTEMS[SYS_IDX[id]] : null);
 const sysColor = id => (id ? sysOf(id).color : '#9a96c0');
 const condL = id => byId(CONDS, id).label, effL = id => byId(EFFECTS, id).label;
+function artFile(sys, thumb) { return 'assets/' + sys + (thumb ? '-th' : '') + '.webp'; }
+function portHTML(sys, o) {
+  o = o || {};
+  const cls = ('port ' + (o.cls || '') + (o.sm ? ' sm' : '')).trim();
+  const style = (o.sysColor && sys) ? ` style="--c:${sysColor(sys)};border-color:${sysColor(sys)}"` : '';
+  if (!sys) return `<div class="${cls} sil" role="img" aria-label="系統は秘密"><span class="qmark">?</span></div>`;
+  const s = sysOf(sys);
+  const th = artFile(sys, true), full = artFile(sys, false);
+  const srcset = `${th} 160w, ${full} 480w`;
+  const sizes = o.sizes || (o.full ? '140px' : '72px');
+  return `<img class="${cls}" src="${o.full ? full : th}" srcset="${srcset}" sizes="${sizes}" alt="${esc(s.label)}" width="${o.w || (o.full ? 480 : 160)}" height="${o.h || (o.full ? 640 : 213)}" loading="${o.eager ? 'eager' : 'lazy'}" decoding="${o.eager ? 'sync' : 'async'}"${style}>`;
+}
+function deckPortHTML(sys) {
+  return portHTML(sys, { sm: true, eager: true, sysColor: true, sizes: '36px', w: 160, h: 213 });
+}
+function updateDeckPort(elId, deckId) {
+  const el = $(elId); if (!el) return;
+  const d = Decks.get(deckId); el.innerHTML = d ? deckPortHTML(d.sys) : '';
+}
 
 /* ================= カード描画 ================= */
 function statText(c) {
@@ -71,7 +90,7 @@ const Decks = {
   setSel(id) { lsSet('nen_deck_sel', id); },
 };
 function deckOptions(sel) { return Decks.all().map(d => `<option value="${esc(d.id)}" ${d.id === sel ? 'selected' : ''}>${d.preset ? '【基本】' : ''}${esc(d.name)}（${sysOf(d.sys).short}）</option>`).join(''); }
-function refreshTitleDeck() { $('titleDeck').innerHTML = deckOptions(Decks.selId()); }
+function refreshTitleDeck() { $('titleDeck').innerHTML = deckOptions(Decks.selId()); updateDeckPort('titleDeckPort', Decks.selId()); }
 function deckSummary(d) {
   const t = { atk: 0, def: 0, sup: 0, spc: 0 }; let off = 0;
   Object.keys(d.cards).forEach(id => { t[CARD[id].type] += d.cards[id]; if (CARD[id].sys && CARD[id].sys !== d.sys) off += d.cards[id]; });
@@ -99,7 +118,7 @@ function renderDeck() {
       <div class="row"><select id="dbPick" class="grow">${deckOptions(db.draft.baseId)}</select><button id="dbNew" class="small">新規</button></div>
       <div class="row"><label class="small dim" for="dbName">名前</label><input id="dbName" type="text" maxlength="20" class="grow" value="${esc(d.name)}"></div>
       <div class="note" style="margin-bottom:4px">系統（六性図：強化→放出→操作→特質→具現化→変化→強化。同系統−1／隣は通常／遠い系統+1オーラ）</div>
-      <div class="sysbtns">${SYSTEMS.map(s => `<button class="sysbtn small ${d.sys === s.id ? 'on' : ''}" data-sys="${s.id}" style="--c:${s.color};border-color:${s.color}">${s.label}</button>`).join('')}</div>
+      <div class="sysgrid">${SYSTEMS.map(s => `<button type="button" class="syscard ${d.sys === s.id ? 'on' : ''}" data-sys="${s.id}" style="--c:${s.color}" aria-pressed="${d.sys === s.id}">${portHTML(s.id, { full: true, eager: true, sizes: '30vw', w: 480, h: 640 })}<span>${s.label}</span></button>`).join('')}</div>
     </div>
     <div class="deckbar">
       <div class="row" style="margin:0"><b class="${ev.total === CFG.DECK_SIZE ? 'ok' : 'ng'}" style="font-size:18px">${ev.total} / ${CFG.DECK_SIZE}枚</b>
@@ -341,7 +360,13 @@ function render() {
   const rb = $('resultBanner');
   if (v.result) {
     const cls = v.result.who === 'you' ? 'win' : (v.result.who === 'opp' ? 'lose' : '');
-    rb.innerHTML = `<div class="banner ${cls}"><div class="t">${v.result.who === 'you' ? '勝利！' : (v.result.who === 'opp' ? '敗北…' : '引き分け')}</div><div class="small">${esc(v.result.reason)}</div></div>`;
+    const y = v.you, o = v.opp;
+    const face = (v.phase === 'over' && o.deckSys) ? `<div class="vsrow">
+        <figure>${portHTML(y.deckSys, { full: true, eager: true, sysColor: true, sizes: '36vw', w: 480, h: 640 })}<figcaption>あなた・${esc(sysOf(y.deckSys).label)}</figcaption></figure>
+        <div class="vs">VS</div>
+        <figure>${portHTML(o.deckSys, { full: true, eager: true, sysColor: true, sizes: '36vw', w: 480, h: 640 })}<figcaption>${esc(o.name)}・${esc(sysOf(o.deckSys).label)}</figcaption></figure>
+      </div>` : '';
+    rb.innerHTML = `<div class="banner ${cls}"><div class="t">${v.result.who === 'you' ? '勝利！' : (v.result.who === 'opp' ? '敗北…' : '引き分け')}</div><div class="small">${esc(v.result.reason)}</div>${face}</div>`;
   } else rb.innerHTML = '';
   if (v.phase === 'build') renderBuildPhase(v); else renderBattle(v);
   // ログ
@@ -377,13 +402,15 @@ function pbarHTML(f, isYou, v, extra) {
   } else {
     if (v.phase === 'battle') { chips.push(`<span class="chip">手札${f.handCount}・山札${f.drawCount}</span>`); chips.push(`<span class="chip ${f.locked ? 'warn' : ''}">${f.locked ? '伏せ済み' : '考え中…'}</span>`); }
     if (v.phase === 'build') chips.push(`<span class="chip ${f.ready ? 'warn' : ''}">${f.ready ? '準備完了' : '準備中…'}</span>`);
-    body = `<dl class="kv"><dt>系統</dt><dd>${f.knownSys ? sysOf(f.knownSys).label + '（判明）' : '<span class="dim">？</span>'}</dd>
-      <dt>能力名</dt><dd>${f.abilityName ? '『' + esc(f.abilityName) + '』' : '<span class="dim">？</span>'}</dd>
-      <dt>条件/効果</dt><dd>${f.knownCond ? '<b style="color:var(--aura2)">' + esc(condL(f.knownCond)) + '</b>' : '？'} ／ ${f.knownEff ? '<b style="color:var(--aura2)">' + esc(effL(f.knownEff)) + '</b>' : '？'}</dd>
+    body = `<dl class="kv"><dt>系統</dt><dd>${(v.phase === 'over' && f.deckSys) ? esc(sysOf(f.deckSys).label) + '（公開）' : (f.knownSys ? sysOf(f.knownSys).label + '（判明）' : '<span class="dim">？</span>')}</dd>
+      <dt>能力名</dt><dd>${(v.phase === 'over' && f.ability) ? '『' + esc(f.ability.name) + '』' : (f.abilityName ? '『' + esc(f.abilityName) + '』' : '<span class="dim">？</span>')}</dd>
+      <dt>条件/効果</dt><dd>${(v.phase === 'over' && f.ability) ? esc(condL(f.ability.cond)) + '／' + esc(effL(f.ability.eff)) : ((f.knownCond ? '<b style="color:var(--aura2)">' + esc(condL(f.knownCond)) + '</b>' : '？') + ' ／ ' + (f.knownEff ? '<b style="color:var(--aura2)">' + esc(effL(f.knownEff)) + '</b>' : '？'))}</dd>
       <dt>自称</dt><dd>${f.claim ? esc(condL(f.claim.cond)) + '／' + esc(effL(f.claim.eff)) + ' <span class="dim">（嘘かも）</span>' : '<span class="dim">なし</span>'}</dd></dl>`;
   }
-  return `<div class="pbar ${isYou ? 'you' : 'opp'}"><div class="top"><span class="nm">${esc(f.name)}</span><span class="tag">${isYou ? 'あなた' : '相手'}</span><span class="hpn">HP ${Math.max(0, f.hp)}/${CFG.HP}</span></div>
-    <div class="bar"><i style="width:${pct}%"></i></div><div class="chips">${chips.join('')}</div>${body}${extra || ''}</div>`;
+  const artSys = isYou ? f.deckSys : (v.phase === 'over' ? f.deckSys : null);
+  const port = portHTML(artSys, { sm: true, eager: true, sysColor: !!artSys, sizes: '64px', w: 160, h: 213 });
+  return `<div class="pbar ${isYou ? 'you' : 'opp'}">${port}<div class="pbody"><div class="top"><span class="nm">${esc(f.name)}</span><span class="tag">${isYou ? 'あなた' : '相手'}</span><span class="hpn">HP ${Math.max(0, f.hp)}/${CFG.HP}</span></div>
+    <div class="bar"><i style="width:${pct}%"></i></div><div class="chips">${chips.join('')}</div>${body}${extra || ''}</div></div>`;
 }
 
 /* --- 準備フェーズ --- */
@@ -403,7 +430,7 @@ function renderBuildPhase(v) {
     <span class="pt ${sign > 0 ? 'plus' : 'minus'}">${sign > 0 ? '+' + x.pts : '−' + x.cost}</span><b>${esc(x.label)}</b>${extra || ''}<small>${esc(x.desc)}${x.boostDesc ? '／' + esc(x.boostDesc) : ''}</small></label>`;
   col.innerHTML = pbarHTML(v.opp, false, v) + `
     <div class="panel"><h2>① デッキを選ぶ</h2>
-      <div class="row"><select id="bDeck" class="grow">${deckOptions(u.deckId)}</select><button id="bDeckEdit" class="small">編成</button></div>
+      <div class="row">${deckPortHTML(deck.sys)}<select id="bDeck" class="grow">${deckOptions(u.deckId)}</select><button id="bDeckEdit" class="small">編成</button></div>
       <div class="small"><span class="chip" style="border-color:${sysColor(deck.sys)}">${sysOf(deck.sys).label}</span> 攻${sm.t.atk} 防${sm.t.def} 補${sm.t.sup} 特${sm.t.spc}</div>
       <div id="bDeckWarn"></div></div>
     <div class="panel"><h2>② 念能力を作る（相手には秘密）</h2>
@@ -450,7 +477,7 @@ function renderBattle(v) {
   html += pbarHTML(y, true, v,
     `<div class="aura">${pips.join('')}</div><div class="small dim">オーラ ${y.aura - cost} / ${y.aura} 残り・系統 <span style="color:${sysColor(y.deckSys)}">${sysOf(y.deckSys).label}</span></div>`);
   if (v.phase === 'battle') {
-    html += `<div class="panel" style="padding:8px 10px"><div class="row" style="margin:0"><b>手札</b><span class="small dim">タップで選択（最大${CFG.MAX_PLAY}枚）</span><span class="grow"></span><span class="small">ターン ${v.turn}/${v.maxTurns}</span></div>
+    html += `<div class="panel handpanel" style="padding:8px 10px"><div class="row" style="margin:0"><b>手札</b><span class="small dim">タップで選択（最大${CFG.MAX_PLAY}枚）</span><span class="grow"></span><span class="small">ターン ${v.turn}/${v.maxTurns}</span></div>
       <div class="hand" id="hand">${y.hand.map(h => {
         const sel = u.sel.includes(h.uid); const c = CARD[h.id];
         const dis = !sel && (blockedReason(v, h.id, ids, cost) != null);
@@ -463,7 +490,11 @@ function renderBattle(v) {
   html += `<details class="panel"><summary>あなたの念能力『${esc(ab ? ab.name : '')}』${y.sealed ? ' <span class="chip bad">封印</span>' : ''}</summary>
     <dl class="kv"><dt>条件</dt><dd>${esc(condL(ab.cond))}</dd><dt>効果</dt><dd>${esc(a.label)}（${esc(a.desc)}）</dd><dt>誓約</dt><dd>${ab.vow ? esc(byId(VOWS, ab.vow).label) : 'なし'}</dd>
     <dt>説明</dt><dd>${y.claim ? esc(condL(y.claim.cond)) + '／' + esc(effL(y.claim.eff)) + (y.claim.cond === ab.cond && y.claim.eff === ab.eff ? ' <span class="chip good">本当＝強化</span>' : ' <span class="chip warn">嘘</span>') : 'まだ'}</dd></dl></details>`;
-  if (v.phase === 'over') html += `<div class="panel"><h2>対戦終了</h2><p class="small dim">ログの最後に両者の能力と系統が公開されています。</p></div>`;
+  if (v.phase === 'over') {
+    const oa = o.ability;
+    html += oa ? `<div class="panel"><h2>相手の能力『${esc(oa.name)}』</h2>
+      <dl class="kv"><dt>系統</dt><dd>${o.deckSys ? esc(sysOf(o.deckSys).label) : '？'}</dd><dt>条件</dt><dd>${esc(condL(oa.cond))}</dd><dt>効果</dt><dd>${esc(effL(oa.eff))}</dd><dt>誓約</dt><dd>${oa.vow ? esc(byId(VOWS, oa.vow).label) : 'なし'}</dd></dl></div>` : '';
+  }
   $('colMain').innerHTML = html;
   // ハンドのイベント
   document.querySelectorAll('#hand .nc').forEach(el => el.onclick = () => onCardTap(Number(el.dataset.uid)));
@@ -542,11 +573,13 @@ function startCpu() {
   startGame([App.myName, E.cpuName(Math.random) + '(CPU)']);
 }
 function init() {
-  buildHelp(); refreshTitleDeck();
+  buildHelp();
+  $('titleFaces').innerHTML = SYSTEMS.map(s => `<figure>${portHTML(s.id, { sm: true, eager: true, sysColor: true, sizes: '56px', w: 160, h: 213 })}<figcaption>${esc(s.short)}</figcaption></figure>`).join('');
+  refreshTitleDeck();
   $('inName').value = lsGet('nen_name', '') || '';
   const q = new URLSearchParams(location.search).get('room');
   if (q) { $('inRoom').value = q.toUpperCase().replace(/[^A-Z0-9]/g, ''); titleMsg('招待リンクから開きました。名前を入れて「参加する」を押してください。'); }
-  $('titleDeck').onchange = e => Decks.setSel(e.target.value);
+  $('titleDeck').onchange = e => { Decks.setSel(e.target.value); updateDeckPort('titleDeckPort', e.target.value); };
   $('btnDeck').onclick = () => openDeckBuilder('Title');
   $('btnHelp').onclick = () => $('helpModal').classList.remove('hidden');
   $('btnHelpClose').onclick = () => $('helpModal').classList.add('hidden');

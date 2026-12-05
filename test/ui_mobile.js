@@ -1,69 +1,99 @@
+// スマホ（390x844・タッチ）でデッキ編成 → CPU戦を最後まで → 再戦
 const { chromium } = require('playwright-core');
-const path = require('path');
-const CONDS = ['turn3','bigatk','lowhp','same','miss','zero'], EFFS = ['peek','nulldmg','triple','cap','control','kill'];
-const turnNo = t => { const m = /ターン (\d+)/.exec(t || ''); return m ? m[1] : '0'; };
+const SHOTS = process.env.NEN_DESKTOP ? __dirname + '/desk' : '/workspace/nen-battle-shots';
+require('fs').mkdirSync(SHOTS, { recursive: true });
+const LEVEL = process.argv[2] || '0';
 (async () => {
   const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] });
-  const context = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-    deviceScaleFactor: 2,
-    isMobile: true,
-    hasTouch: true,
-    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
-  });
-  const page = await context.newPage();
+  const DESK = !!process.env.NEN_DESKTOP;
+  const ctx = DESK ? await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true }) : await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' });
+  const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-  await page.goto('file:///workspace/nen-battle/index.html');
-  const overflow = async (label) => {
-    const o = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, bw: document.body.scrollWidth }));
-    const bad = o.sw > o.cw + 1 || o.bw > o.cw + 1;
-    console.log('overflow', label, o, bad ? 'OVERFLOW' : 'ok');
-    return bad;
+  page.on('dialog', d => d.accept());
+  const overflow = async label => {
+    const o = await page.evaluate(() => { const w = document.documentElement.clientWidth; const bad = []; document.querySelectorAll('body *').forEach(e => { const r = e.getBoundingClientRect(); if (r.width && r.right > w + 1 && !e.closest('.hand,.revrow,.filters')) bad.push((e.id || e.className || e.tagName) + ':' + Math.round(r.right)); }); return { sw: document.documentElement.scrollWidth, w, bad: bad.slice(0, 5) }; });
+    if (o.sw > o.w + 1 || o.bad.length) errors.push('overflow at ' + label + ' ' + JSON.stringify(o));
   };
-  let overflowed = await overflow('title');
+  await page.goto('file:///workspace/nen-battle/index.html');
+  await overflow('title');
   await page.fill('#inName', 'マサ');
-  await page.selectOption('#cpuLevel', '0');
-  await page.tap('#btnCpu');
-  await page.waitForSelector('#abName');
-  await page.fill('#abName', '無明の鎖');
-  await page.tap('input[name=cond][value=zero]');
-  await page.tap('input[name=eff][value=triple]');
-  await page.tap('input[name=vow][value=once]');
-  overflowed = (await overflow('build')) || overflowed;
-  await page.tap('#btnBuild');
-  let turns = 0, shot = false;
-  for (let k = 0; k < 60; k++) {
-    await page.waitForSelector('#btnLock, #btnRematch', { timeout: 15000 });
-    if (await page.$('#btnRematch')) break;
-    turns++;
-    if (await page.$('#btnExplain') && k === 0) { await page.tap('#btnTrue'); await page.tap('#btnExplain'); }
-    if (await page.$('#slA')) {
-      const sl = await page.$('#slA');
-      const box = await sl.boundingBox();
-      if (box) await page.touchscreen.tap(box.x + box.width * 0.6, box.y + box.height / 2);
-    }
-    if (!shot && (await page.$('#btnLock'))) {
-      overflowed = (await overflow('battle')) || overflowed;
-      await page.screenshot({ path: '/workspace/nen-battle-shots/mobile.png', fullPage: false });
-      shot = true;
-    }
-    const before = turnNo(await page.textContent('#controls h2'));
-    await page.tap('#btnLock');
-    await page.waitForFunction(t => !document.querySelector('#btnLock') || (document.querySelector('#controls h2') || {textContent:''}).textContent.indexOf('ターン ' + t + ' ') < 0, before, { timeout: 15000 }).catch(() => {});
+  // ---- デッキ編成 ----
+  await page.tap('#btnDeck');
+  await page.waitForSelector('#dbPick');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: SHOTS + '/deckbuilder.png' });
+  await overflow('deck');
+  await page.tap('#dbNew');
+  await page.tap('[data-sys=housyutsu]');
+  await page.tap('[data-f=all]');
+  for (let k = 0; k < 40; k++) {
+    const t = await page.textContent('.deckbar b');
+    if (t.startsWith('20')) break;
+    const btn = await page.$('[data-inc]:not([disabled])');
+    if (!btn) break;
+    await btn.tap();
   }
-  // if game ended before screenshot (unlikely)
-  if (!shot) await page.screenshot({ path: '/workspace/nen-battle-shots/mobile.png', fullPage: false });
-  overflowed = (await overflow('end')) || overflowed;
-  const banner = (await page.textContent('#resultBanner')).replace(/\s+/g, ' ');
-  // invite URL uses current page URL
-  const linkOk = await page.evaluate(() => {
-    const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('room', 'ABC12');
-    return u.toString().endsWith('?room=ABC12') || u.toString().includes('?room=ABC12');
-  });
-  console.log('turns', turns, 'banner', banner, 'shot', shot, 'overflowed', overflowed, 'linkOk', linkOk);
+  const cnt = await page.textContent('.deckbar b');
+  await page.fill('#dbName', 'テスト放出');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: SHOTS + '/deckbuilder-filled.png' });
+  await page.tap('#dbSave');
+  await page.waitForSelector('#screenTitle:not(.hidden)');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('nen_decks_v2') || '[]').map(d => d.name + ':' + d.sys));
+  const titleDeck = await page.$eval('#titleDeck', s => s.options[s.selectedIndex].text);
+  console.log('deck count', cnt, 'saved', saved, 'title select', titleDeck);
+  // ---- CPU戦 ----
+  await page.selectOption('#cpuLevel', LEVEL);
+  await page.tap('#btnCpu');
+  for (let round = 0; round < 2; round++) {
+    await page.waitForSelector('#bReady', { timeout: 10000 });
+    await overflow('build');
+    await page.tap('.opt input[name=cond][value=noatk]');
+    await page.tap('.opt input[name=eff][value=heal]');
+    if (round === 0) await page.tap('.opt input[name=vow][value=once]');
+    if (round === 1) await page.selectOption('#bDeck', 'p_gugenka').then(() => page.waitForSelector('#bReady'));
+    if (round === 1) { await page.tap('.opt input[name=cond][value=turn3]'); await page.tap('.opt input[name=eff][value=double]'); }
+    await page.tap('#bReady');
+    let turns = 0, shot = false, picks = 0;
+    for (let k = 0; k < 40; k++) {
+      await page.waitForSelector('#btnLock, #btnRematch', { timeout: 20000 });
+      if (await page.$('#btnRematch')) break;
+      turns++;
+      const turnTxt = await page.evaluate(() => (document.querySelector('#hand') ? document.querySelector('#colMain').innerText.match(/ターン (\d+)/) || [] : [])[1]);
+      // 選べるカードを最大3枚タップ（看破・説明はシートで選ぶ）
+      for (let n = 0; n < 3; n++) {
+        const cands = await page.$$('#hand .nc:not(.sel):not(.dis)');
+        if (!cands.length) break;
+        await cands[Math.floor(Math.random() * cands.length)].tap();
+        if (await page.$('#sheet:not(.hidden)')) {
+          picks++;
+          await page.tap('#sheet input[name=pkc][value=turn3]');
+          await page.tap('#sheet input[name=pke][value=heal]');
+          await page.tap('#pkOk');
+        }
+      }
+      if (!shot && round === 0 && turns === 2) { await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: SHOTS + '/battle.png' }); await overflow('battle'); shot = true; }
+      await overflow('turn' + turns);
+      await page.tap('#btnLock');
+      await page.waitForFunction(t => !document.querySelector('#btnLock') || !document.querySelector('#hand') || ((document.querySelector('#colMain').innerText.match(/ターン (\d+)/) || [])[1] !== t), turnTxt, { timeout: 20000 }).catch(() => {});
+    }
+    await page.waitForSelector('#btnRematch', { timeout: 20000 });
+    if (round === 0) { await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: SHOTS + '/result.png' }); }
+    const banner = (await page.textContent('#resultBanner')).replace(/\s+/g, ' ');
+    const logLen = await page.$$eval('#log .le', x => x.length);
+    console.log('round', round + 1, 'turns', turns, 'kanpa/setsumei picks', picks, 'result:', banner, 'log lines', logLen);
+    await page.tap('#btnRematch');
+  }
+  await page.waitForSelector('#bReady', { timeout: 10000 });
+  console.log('rematch back to build: ok');
+  // ルール表示
+  await page.tap('#btnHelp'); await page.waitForSelector('#helpModal:not(.hidden)');
+  const rows = await page.$$eval('#helpBody table tr', x => x.length);
+  console.log('help table rows', rows);
   console.log('errors', JSON.stringify(errors));
-  if (errors.length) process.exit(1);
   await browser.close();
-})();
+  if (errors.length) process.exit(1);
+})().catch(e => { console.log('TEST FAIL', e.message); process.exit(1); });

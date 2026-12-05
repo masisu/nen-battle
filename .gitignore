@@ -3,3 +3,5 @@ test/package-lock.json
 test/peerjs.min.js
 test/shot_*.png
 .DS_Store
+old-v1/
+test/desk/
